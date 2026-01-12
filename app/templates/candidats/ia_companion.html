@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <style>
+        .fn-dark { color: #175399; } 
+        .text-fn-orange { color: #D97706; }
+        .bg-fn-orange { background-color: #D97706; }
+        .hover\:bg-fn-orange\/90:hover { background-color: #b36305; }
+        .bg-ia-chat { background-color: #0d9488; } 
+        .rounded-tl-none { border-top-left-radius: 0; }
+        .rounded-br-none { border-bottom-right-radius: 0; }
+        
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid #fff;
+            border-radius: 50%;
+            width: 1.25rem; 
+            height: 1.25rem; 
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .quick-prompt-button {
+            padding: 0.5rem 0.75rem;
+            background-color: #E5E7EB; 
+            color: #4B5563; 
+            border-radius: 9999px; 
+            font-size: 0.875rem; 
+            font-weight: 500;
+            transition: all 0.15s ease-in-out;
+            border: 1px solid #D1D5DB; 
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .quick-prompt-button:hover {
+            background-color: #D97706; 
+            color: white;
+            border-color: #D97706;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-8">
+    
+    <header class="text-center">
+        <h1 class="text-4xl font-extrabold text-fn-dark mb-2">
+            {% if is_selected %}
+            🚀 Votre Coach IA pour la Croissance
+            {% else %}
+            🧠 Assistant IA pour l'Entrepreneuriat Numérique (Sénégal)
+            {% endif %}
+        </h1>
+        <p class="text-lg text-gray-600">
+            {% if is_selected %}
+            Félicitations ! Votre coach personnel pour l'exécution stratégique et la levée de fonds.
+            {% else %}
+            Votre coach personnel pour optimiser votre projet, avec un focus sur le marché dakarois et ouest-africain.
+            {% endif %}
+        </p>
+    </header>
+    
+    <div class="bg-white shadow-2xl rounded-xl border border-fn-orange/20 overflow-hidden">
+        
+        {# Fenêtre de conversation IA #}
+        <div id="ia-chat-window" class="h-96 overflow-y-auto p-6 space-y-4 bg-gray-50 border-b border-gray-100">
+            
+            {# Message de bienvenue de l'IA (Dynamique avec le contexte du projet) #}
+            <div class="flex justify-start">
+                <div class="bg-ia-chat text-white p-4 rounded-xl rounded-tl-none max-w-lg shadow-md">
+                    <p class="font-bold mb-1 flex items-center">
+                        <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z"></path></svg>
+                        Assistant AIPEN
+                    </p>
+                    <p class="text-sm">
+                        Bonjour {{ current_user.prenom }} ! Je suis votre coach IA personnel.
+                        <br><br>
+                        {% if nom_projet %}
+                            {% if is_selected %}
+                                Félicitations pour votre sélection ! 🎉 
+                                Mon rôle passe désormais à l'accompagnement stratégique et opérationnel de votre projet : <span class="font-bold italic">"{{ nom_projet }}"</span>. 
+                                <br>
+                                Concentrez-vous sur l'Action : Demandez-moi d'évaluer votre feuille de route, de structurer votre pitch deck, ou d'identifier les prochains jalons de financement.
+                            {% else %}
+                                J'ai analysé votre candidature, notamment votre projet : <span class="font-bold italic">"{{ nom_projet }}"</span>.
+                                <br>
+                                Mon rôle est de vous fournir des insights précis et adaptés au contexte numérique sénégalais pour optimiser votre dossier ou préparer les prochaines étapes. Demandez-moi une analyse de marché, des faiblesses dans votre modèle économique, ou des stratégies de croissance spécifiques à la sous-région.
+                            {% endif %}
+                        {% else %}
+                            Avant de commencer, votre candidature active n'a pas de nom de projet clair. Pour une aide optimale et contextuelle, veuillez commencer par :
+                            <br><br>
+                            1. Décrire brièvement votre projet (produit, public cible, problème résolu).
+                            <br>
+                            *Ex : "Notre solution est une plateforme d'e-commerce B2B pour les entreprises de la région de Thiès."*
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            
+            {# Le contenu dynamique de la conversation sera inséré ici par JavaScript #}
+            
+        </div>
+        
+        {# Formulaire d'entrée de l'utilisateur #}
+        <form id="ia-chat-form" class="p-4 bg-white">
+            <div class="flex items-center space-x-3">
+                <textarea id="user-input" rows="2" 
+                          class="flex-grow rounded-lg border-gray-300 shadow-inner p-3 focus:border-fn-orange focus:ring-fn-orange resize-none" 
+                          placeholder="{% if nom_projet %}
+                                {% if is_selected %}
+                                Question stratégique sur l'exécution ou le financement...
+                                {% else %}
+                                Question sur l'optimisation de votre candidature...
+                                {% endif %}
+                          {% else %}Décrivez votre projet ici pour débloquer l'assistance IA...{% endif %}"></textarea>
+                
+                <button type="submit" 
+                        id="send-button"
+                        class="flex items-center justify-center px-5 py-2.5 bg-fn-orange text-white font-semibold rounded-lg shadow-md hover:bg-fn-orange/90 transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled>
+                    <span id="button-text">Envoyer</span>
+                    <span id="button-spinner" class="hidden spinner ml-2"></span>
+                </button>
+            </div>
+        </form>
+        
+    </div>
+    
+    {# Section d'orientation rapide (exemples de prompts conditionnels) #}
+    <div class="pt-4 border-t border-gray-200">
+        <h3 class="text-xl font-bold text-fn-dark mb-3">
+            {% if is_selected %}
+            Thèmes de Coaching Stratégique
+            {% else %}
+            Questions Fréquentes sur le Marché Africain
+            {% endif %}
+        </h3>
+        <div class="flex flex-wrap gap-3">
+            
+            {% if is_selected %}
+                {# Prompts pour les candidats SÉLECTIONNÉS (Coaching Stratégie et Croissance) #}
+                <button onclick="sendQuickPrompt('Comment définir les indicateurs clés de performance (KPI) pour la phase de traction de mon projet ?')" class="quick-prompt-button">
+                    Définir les KPIs de Traction
+                </button>
+                <button onclick="sendQuickPrompt('Quels sont les investisseurs providentiels (Angel Investors) pertinents au Sénégal ou en Afrique de l\'Ouest pour une seed phase ?')" class="quick-prompt-button">
+                    Investisseurs Seed Afrique
+                </button>
+                <button onclick="sendQuickPrompt('Aide-moi à structurer mon pitch deck pour la première revue du programme.')" class="quick-prompt-button">
+                    Structurer un Pitch Deck
+                </button>
+                <button onclick="sendQuickPrompt('Comment gérer la transition du prototype à un produit Minimum Viable (MVP) dans un contexte de ressources limitées ?')" class="quick-prompt-button">
+                    Transition Prototype vers MVP
+                </button>
+            {% else %}
+                {# Prompts pour les candidats EN COURS (Optimisation de Candidature et Contexte Local) #}
+                <button onclick="sendQuickPrompt('Comment le modèle de paiement par USSD peut-il s\'appliquer à mon service ?')" class="quick-prompt-button">
+                    Modèle USSD et Paiement
+                </button>
+                <button onclick="sendQuickPrompt('Quels sont les défis majeurs de l\'acquisition client en zone rurale au Sénégal ?')" class="quick-prompt-button">
+                    Acquisition Client Rurale
+                </button>
+                <button onclick="sendQuickPrompt('Fais une analyse des concurrents potentiels utilisant Wave ou Orange Money dans mon secteur.')" class="quick-prompt-button">
+                    Analyse Concurrents FinTech Locaux
+                </button>
+                <button onclick="sendQuickPrompt('Aide-moi à définir une proposition de valeur spécifique aux PME sénégalaises.')" class="quick-prompt-button">
+                    Proposition de Valeur PME Sénégal
+                </button>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    const chatWindow = document.getElementById('ia-chat-window');
+    const form = document.getElementById('ia-chat-form');
+    const input = document.getElementById('user-input');
+    const sendButton = document.getElementById('send-button');
+    const nomProjetJinja = "{{ nom_projet | default('') }}"; // Récupère le nom du projet passé par Flask
+    const isSelected = {{ 'true' if is_selected else 'false' }}; // Récupère le statut de sélection
+
+    // Assure que l'utilisateur doit écrire quelque chose pour envoyer
+    input.addEventListener('input', function() {
+        sendButton.disabled = input.value.trim() === '';
+    });
+    
+    // Fonction utilitaire pour ajouter une bulle au chat
+    function addMessage(sender, text, isHtml = false) {
+        const messageDiv = document.createElement('div');
+        messageDiv.classList.add('flex', sender === 'user' ? 'justify-end' : 'justify-start');
+        
+        const bubble = document.createElement('div');
+        bubble.classList.add('p-4', 'rounded-xl', 'max-w-lg', 'shadow-md', 'text-sm', 'whitespace-pre-wrap'); 
+
+        if (sender === 'user') {
+            bubble.classList.add('bg-fn-orange', 'text-white', 'rounded-br-none');
+        } else if (sender === 'ia') {
+            bubble.classList.add('bg-ia-chat', 'text-white', 'rounded-tl-none');
+        } else if (sender === 'loading') {
+            bubble.classList.add('bg-gray-200', 'text-gray-800', 'rounded-tl-none');
+            // Le message de chargement est adapté au contexte
+            const loadingText = isSelected ? 
+                'Analyse de la stratégie en cours...' : 
+                'Analyse en cours (Contexte Sénégal)...';
+                
+            bubble.innerHTML = '<div class="flex items-center"><span class="spinner !border-t-gray-700 !w-4 !h-4"></span><span class="ml-2">' + loadingText + '</span></div>';
+            messageDiv.appendChild(bubble);
+            chatWindow.appendChild(messageDiv);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+            return messageDiv; 
+        }
+        
+        if (isHtml) {
+            bubble.innerHTML = text;
+        } else {
+            // Utiliser textContent pour le texte normal afin de ne pas interpréter le HTML
+            bubble.textContent = text;
+        }
+
+        messageDiv.appendChild(bubble);
+        chatWindow.appendChild(messageDiv);
+        chatWindow.scrollTop = chatWindow.scrollHeight; 
+        return messageDiv;
+    }
+
+    // Gestion de la soumission du formulaire
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const userText = input.value.trim();
+        if (!userText) return;
+        
+        addMessage('user', userText, false);
+        input.value = ''; 
+        sendButton.disabled = true;
+
+        const loadingMessageDiv = addMessage('loading', ''); 
+        
+        try {
+            const response = await fetch('/candidat/ia-query', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ 
+                    query: userText,
+                    // Passer le nom/description du projet à l'API IA
+                    nom_projet: nomProjetJinja,
+                    // Passer le statut de sélection pour que l'API IA adapte sa réponse
+                    is_selected: isSelected
+                })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.message || "Erreur de communication avec l'IA.");
+            }
+
+            const data = await response.json();
+            
+            chatWindow.removeChild(loadingMessageDiv);
+            addMessage('ia', data.response_ia, true); 
+
+        } catch (error) {
+            console.error('Erreur AJAX IA:', error);
+            chatWindow.removeChild(loadingMessageDiv);
+            addMessage('ia', '❌ Erreur : Impossible de contacter l\'Assistant. Veuillez réessayer plus tard. (Détail : ' + error.message + ')', true);
+        } finally {
+            // Réactive le bouton uniquement si l'entrée n'est pas vide après la soumission
+            sendButton.disabled = input.value.trim() === '';
+        }
+    });
+
+    // Gestion des boutons de questions rapides
+    function sendQuickPrompt(prompt) {
+        input.value = prompt;
+        // On déclenche la soumission du formulaire directement
+        form.dispatchEvent(new Event('submit'));
+    }
+    
+    window.sendQuickPrompt = sendQuickPrompt;
+</script>
+{% endblock %}

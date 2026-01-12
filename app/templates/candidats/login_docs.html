@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIPEN FORCE-N | Connexion Candidat</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='css/lendenumerique.png') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+          theme: {
+            extend: {
+              colors: {
+                'fn-dark': '#1F2937',     
+                'fn-orange': '#D97706',  
+                'fn-green': '#10B981',   
+              }
+            }
+          }
+        }
+    </script>
+    {# Si vous avez des styles CSS spécifiques à l'application, décommentez et ajustez #}
+    {# <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"> #}
+    
+</head>
+
+<body class="font-sans min-h-screen bg-gray-50 flex items-center justify-center antialiased">
+
+<div class="max-w-md mx-auto py-12 px-4 sm:px-6 lg:px-8">
+    
+    <header class="text-center mb-10">
+        {# Logo/Image si vous en avez un pour cette page #}
+        <img src="https://fode.force-n.sn/fode/assets/img/logo_force_n.png" 
+             alt="Logo FORCE-N" 
+             class="h-12 w-auto mx-auto mb-4">
+             
+        <h1 class="text-3xl font-extrabold text-fn-dark">
+            Connexion - Espace Candidat
+        </h1>
+        <p class="mt-2 text-lg text-gray-600">
+            Accédez à votre dossier pour consulter le statut de votre candidature et vos documents.
+        </p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="p-4 mb-4 text-sm rounded-lg 
+                            {% if category == 'success' %}bg-green-100 text-green-700{% elif category == 'warning' %}bg-yellow-100 text-yellow-700{% else %}bg-red-100 text-red-700{% endif %}" 
+                     role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="bg-white shadow-2xl rounded-xl p-8 border-t-8 border-fn-orange">
+        
+        <form method="POST" action="{{ url_for('main.candidat_login_docs', token=token) }}">
+            
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="space-y-6">
+                <div>
+                    <label for="email" class="block text-lg font-medium text-gray-700">
+                        Email
+                    </label>
+                    <input type="email" name="email" id="email" required 
+                           class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
+                           placeholder="Entrez votre adresse email">
+                    <p class="text-xs text-gray-500 mt-1">Utilisez l'email associé à votre dossier.</p>
+                </div>
+
+                <div>
+                    <label for="password" class="block text-lg font-medium text-gray-700">
+                        Mot de Passe
+                    </label>
+                    <input type="password" name="password" id="password" required
+                           class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
+                           placeholder="Votre mot de passe">
+                </div>
+            </div>
+
+            <div class="mt-8">
+                <button type="submit" 
+                        class="w-full inline-flex justify-center rounded-md border border-transparent bg-fn-green px-4 py-2 text-base font-medium text-white shadow-sm hover:bg-fn-green/90 transition duration-150">
+                    Accéder à mon Espace Candidat
+                </button>
+            </div>
+            
+            <p class="mt-4 text-center text-sm">
+                <a href="{{ url_for('main.candidat_reset_request') }}" class="text-fn-orange hover:text-fn-dark">
+                    Mot de passe oublié ?
+                </a>
+            </p>
+
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{# Redéfinir le titre spécifique au candidat #}
+{% block title %}{{ super() }}{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    
+    {# Styles CSS spécifiques pour le body du Candidat #}
+    <style>
+        .body-candidat-bg {
+            background-image: url("{{ url_for('static', filename='css/force-n--mob.jpg') }}");
+            background-size: cover;          
+            background-position: center;     
+            background-attachment: fixed;   
+            background-repeat: no-repeat;
+            background-color: #f3f4f6; 
+        }
+    </style>
+    
+    {# Ajouter ici tout CSS/JS spécifique aux candidats si nécessaire #}
+{% endblock %}
+
+{# NOUVEAU BLOC : Ajout d'une classe spécifique au body #}
+{# Ceci surcharge le bloc 'body_class' qui doit exister dans votre 'base.html' #}
+{% block body_class %}
+    body-candidat-bg 
+{% endblock %}
+
+{% block content %}
+    {# Inclut tout le contenu du block content des templates enfants #}
+    {{ super() }}
+{% endblock %}
+
+{# Vous pouvez aussi cacher la sidebar si vous voulez un affichage minimal pour les pages d'authentification candidat #}
+{% set is_authenticated = current_user.is_authenticated if current_user.is_authenticated is defined else false %}
+{% if not is_authenticated %}
+    {% set is_stats_page = true %} {# Astuce pour forcer l'affichage du header minimal dans base.html #}
+{% endif %}

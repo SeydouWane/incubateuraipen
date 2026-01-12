@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto bg-white p-8 rounded-lg shadow-xl">
+    <h1 class="text-3xl font-extrabold text-blue-800 mb-4">{{ appel.titre }}</h1>
+    <p class="text-gray-500 mb-6 border-b pb-4">Ouvert du <strong>{{ appel.date_debut.strftime('%d %B %Y') }}</strong> au <strong>{{ appel.date_fin.strftime('%d %B %Y') }}</strong></p>
+
+    <h2 class="text-xl font-semibold text-gray-700 mb-3">Description du Programme</h2>
+    <div class="prose max-w-none mb-6">
+        <p>{{ appel.description }}</p>
+    </div>
+
+    <div class="border-t pt-4">
+        <h3 class="text-lg font-semibold text-gray-700 mb-4">Prêt à postuler ?</h3>
+        <a href="{{ url_for('main.formulaire_candidature', appel_lien_id=appel.lien_candidature.split('/')[-1]) }}" 
+           class="inline-block bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition duration-200">
+            Commencer ma Candidature
+        </a>
+    </div>
+</div>
+{% endblock %}

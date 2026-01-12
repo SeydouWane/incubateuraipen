@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Création de votre compte AIPEN</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f4; color: #333333;">
+    <table border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tr>
+            <td style="padding: 20px 0 30px 0;">
+                <table align="center" border="0" cellpadding="0" cellspacing="0" width="600" style="border-collapse: collapse; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);">
+                    
+                    <tr>
+                        <td align="center" bgcolor="#1F2937" style="padding: 30px 0;">
+                            <img src="{{ url_for('static', filename='css/download.png', _external=True) }}" alt="Logo FORCE-N" width="120" style="display: block; margin-bottom: 15px;">
+                            <p style="color: #9CA3AF; margin: 5px 0 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: 2px;">Espace Administration AIPEN</p>
+                        </td>
+                    </tr>
+                    
+                    <tr>
+                        <td style="padding: 40px 35px;">
+                            <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                <tr>
+                                    <td style="color: #1F2937; font-size: 22px; font-weight: 800;">
+                                        Bienvenue, {{ prenom }} {{ nom }}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 20px 0; font-size: 16px; line-height: 1.6; color: #4B5563;">
+                                        Un accès privilégié à la plateforme **AIPEN** a été configuré pour votre adresse institutionnelle. Vous pouvez désormais gérer les cohortes et les candidatures.
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td>
+                                        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #F8FAFC; border-radius: 10px; border: 1px solid #E2E8F0;">
+                                            <tr>
+                                                <td style="padding: 25px;">
+                                                    <p style="margin: 0 0 12px 0; font-size: 14px; color: #64748B; font-weight: 600; text-transform: uppercase;">Vos accès sécurisés</p>
+                                                    <p style="margin: 0 0 10px 0; font-size: 16px;"><strong>Email :</strong> <span style="color: #1F2937;">{{ email }}</span></p>
+                                                    <p style="margin: 0; font-size: 16px;"><strong>Mot de passe temporaire :</strong> <code style="background: #FEF3C7; color: #92400E; padding: 4px 8px; border-radius: 4px; font-weight: bold; border: 1px solid #FDE68A;">{{ password }}</code></p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td align="center" style="padding: 35px 0 15px 0;">
+                                        <a href="{{ url_for('main.login', _external=True) }}" 
+                                           style="background-color: #D97706; color: #ffffff; padding: 16px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block; box-shadow: 0 4px 6px -1px rgba(217, 119, 6, 0.3);">
+                                            Se connecter maintenant
+                                        </a>
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td align="center" style="padding-bottom: 30px;">
+                                        <p style="font-size: 14px; color: #64748B;">
+                                            En cas de difficulté ou pour plus de sécurité, vous pouvez 
+                                            <a href="{{ url_for('main.candidat_reset_request', _external=True) }}" style="color: #D97706; text-decoration: underline;">réinitialiser votre mot de passe ici</a>.
+                                        </p>
+                                    </td>
+                                </tr>
+
+
+                            </table>
+                        </td>
+                    </tr>
+                    
+                    <tr>
+                        <td bgcolor="#F1F5F9" style="padding: 30px;">
+                            <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                <tr>
+                                    <td style="color: #94A3B8; font-size: 12px; text-align: center; line-height: 1.8;">
+                                        <strong>Université Numérique Cheikh Hamidou Kane (UNCHK)</strong><br>
+                                        Pôle d'Innovation et d'Entrepreneuriat FORCE-N<br>
+                                        Ceci est un message sécurisé. Ne partagez jamais vos identifiants.
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

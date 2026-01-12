@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Tableau de Bord Candidat{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <style> 
+        .fn-dark { color: #175399; }
+        .text-fn-orange { color: #D97706; }
+        .bg-fn-green { background-color: #10B981; }
+        .bg-fn-blue { background-color: #175399; }
+        .border-fn-orange { border-color: #D97706; }
+        .bg-fn-orange { background-color: #D97706; }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+    
+    <header class="text-center mb-10">
+        <h1 class="text-3xl font-extrabold text-fn-dark">
+            🚀 Mon Espace Candidat
+        </h1>
+        {% if current_user.is_authenticated %}
+            <p class="mt-2 text-xl text-gray-700">
+                Bienvenue, <span class="text-fn-orange font-semibold">{{ current_user.prenom }} {{ current_user.nom }}</span>
+            </p>
+        {% endif %}
+    </header>
+
+    {# Définition de la date du jour pour la comparaison #}
+    {% set today = now.date() if now is defined else candidature_date_now %} 
+    {# Note: Assurez-vous de passer 'now' depuis votre route Flask, sinon utilisez une variable alternative #}
+
+    <div class="space-y-8">
+        {% if candidatures %}
+            {% for candidature in candidatures %}
+                {# Logique de calcul du statut réel de l'appel #}
+                {% set is_expired = candidature.appel.date_fin < today if candidature.appel.date_fin else false %}
+
+                <div class="bg-white shadow-xl rounded-2xl p-6 border-l-8 transition-all hover:shadow-2xl
+                    {% if candidature.statut_selection == 'Présélectionné' %} border-fn-green
+                    {% else %} border-fn-dark 
+                    {% endif %}">
+                    
+                    <div class="flex flex-col md:flex-row justify-between items-start gap-4 mb-6">
+                        <div>
+                            <div class="flex items-center gap-3 mb-1">
+                                <h2 class="text-2xl font-bold text-fn-dark">{{ candidature.appel.titre }}</h2>
+                                
+                                {# AFFICHAGE DYNAMIQUE DU STATUT DE L'APPEL #}
+                                {% if is_expired or candidature.appel.statut != 'Actif' %}
+                                    <span class="px-3 py-1 text-xs font-bold bg-gray-100 text-gray-500 rounded-full border border-gray-200">
+                                        CLÔTURÉ
+                                    </span>
+                                {% else %}
+                                    <span class="px-3 py-1 text-xs font-bold bg-green-100 text-green-600 rounded-full border border-green-200 animate-pulse">
+                                        ACTIF
+                                    </span>
+                                {% endif %}
+                            </div>
+                            <p class="text-sm text-gray-500">Dossier soumis le : {{ candidature.date_soumission.strftime('%d/%m/%Y') }}</p>
+                        </div>
+                        
+                        <div class="flex flex-col items-end">
+                            <span class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-1">État des documents</span>
+                            <span class="text-sm font-bold py-1.5 px-4 rounded-lg 
+                                {% if candidature.statut_documents == 'Complet' %} bg-green-500 text-white
+                                {% elif candidature.statut_documents == 'Soumis (Vérification)' %} bg-amber-500 text-white
+                                {% elif candidature.statut_documents == 'Rejeté' %} bg-red-600 text-white
+                                {% else %} bg-gray-200 text-gray-600 
+                                {% endif %}">
+                                {{ candidature.statut_documents | default('En attente') }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 p-5 bg-gray-50 rounded-xl border border-gray-100">
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="text-gray-600 font-medium">Statut de votre candidature :</span>
+                            <span class="px-3 py-1 rounded-md font-bold text-sm
+                                {% if candidature.statut_selection == 'Présélectionné' %} bg-fn-green text-white
+                                {% elif candidature.statut_selection == 'Nouveau' %} bg-blue-100 text-blue-700
+                                {% else %} bg-red-100 text-red-700
+                                {% endif %}">
+                                {{ candidature.statut_selection }}
+                            </span>
+                        </div>
+
+                        {# ACTIONS REQUISES #}
+                        {% if candidature.statut_selection == 'Présélectionné' and candidature.statut_documents != 'Complet' %}
+                            <div class="mt-4 p-4 bg-white border border-fn-orange rounded-lg shadow-sm">
+                                <p class="text-fn-dark text-sm">
+                                    <span class="font-black text-fn-orange">📢 ACTION REQUISE :</span> 
+                                    Félicitations ! Vous avez été présélectionné. Veuillez fournir vos documents officiels pour valider votre dossier.
+                                </p>
+                                
+                                {% if candidature.token_documents %}
+                                    <a href="{{ url_for('main.soumettre_documents', token=candidature.token_documents) }}" 
+                                       class="mt-4 inline-flex items-center justify-center w-full sm:w-auto bg-fn-orange hover:bg-fn-dark text-white font-bold py-2.5 px-6 rounded-xl transition duration-300">
+                                        Soumettre les documents légaux
+                                    </a>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center p-12 bg-white rounded-3xl border-2 border-dashed border-gray-200">
+                <div class="text-5xl mb-4">📁</div>
+                <p class="text-xl text-gray-500 font-medium">Vous n'avez pas encore soumis de projet.</p>
+                <a href="{{ url_for('main.index') }}" class="mt-6 inline-block bg-fn-blue text-white px-8 py-3 rounded-xl font-bold hover:bg-fn-dark transition">
+                    Découvrir les appels à projets
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

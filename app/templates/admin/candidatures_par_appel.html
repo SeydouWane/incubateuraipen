@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+
+{% block title %}Candidatures pour {{ appel.titre }}{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <style>
+        /* 🎨 Uniformisation des couleurs FORCE-N */
+        .fn-dark { color: #175399; } /* Bleu FORCE-N, Uniformisé */
+        .text-fn-orange { color: #D97706; }
+        .bg-fn-orange\/10 { background-color: rgba(217, 119, 6, 0.1); }
+        .bg-fn-green { background-color: #10B981; } 
+        .hover\:bg-fn-green\/90:hover { background-color: #0c9f6f; }
+        .text-fn-green { color: #10B981; }
+        .bg-fn-green\/20 { background-color: rgba(16, 185, 129, 0.2); }
+        /* Nouveau style pour l'expérience pour utiliser text-fn-green */
+        .text-fn-red { color: #DC2626; } 
+        
+        /* Style du score IA pour le mettre en évidence */
+        .score-ia-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.5rem;
+            border-radius: 9999px;
+            font-size: 0.875rem; /* text-sm */
+            font-weight: 800; /* font-extrabold */
+            background-color: #E0F2F1; /* Vert très clair */
+            color: #047857; /* Vert foncé */
+        }
+
+        /* Style du spinner Tailwind */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 1rem;
+            height: 1rem;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="p-4 sm:p-6 lg:p-8">
+    
+    <div class="sm:flex sm:items-start sm:justify-between flex-wrap">
+        <div class="sm:flex-auto mb-6 sm:mb-0">
+            <h1 class="text-3xl font-extrabold text-fn-dark">
+                Candidatures : <span class="text-fn-orange">{{ appel.titre }}</span>
+            </h1>
+            <p class="mt-2 text-sm text-gray-700">
+                Liste complète des projets soumis. Total: <span class="font-bold">{{ candidatures|length }}</span>
+            </p>
+        </div>
+        
+        <div class="flex flex-shrink-0 space-x-3">
+
+            <a href="{{ url_for('main.projets_selectionnes', appel_id=appel.id) }}"
+                class="inline-flex items-center rounded-md border border-fn-orange text-fn-orange px-4 py-2 text-sm font-semibold shadow-sm hover:bg-fn-orange/10 transition duration-150">
+                <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                Voir la Sélection 
+            </a>
+            
+            <form method="POST" action="{{ url_for('main.lancer_classement_ia', appel_id=appel.id) }}" class="inline-block"
+                  onsubmit="return confirm('Relancer le classement IA peut prendre quelques minutes. Continuer ?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"> <button type="submit" 
+                        class="inline-flex items-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition duration-150">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    Relancer Classement IA 
+                </button>
+            </form>
+
+        </div>
+    </div>
+    
+    <div class="mt-8 mb-6 border-b pb-4">
+        <h2 class="text-xl font-bold text-gray-800 mb-3">Action de Sélection Rapide </h2>
+        
+        <form id="selection-masse-form" 
+              method="POST"
+              action="{{ url_for('main.selection_masse', appel_id=appel.id) }}" 
+              class="flex flex-wrap items-center space-y-3 sm:space-y-0 sm:space-x-4 bg-gray-50 p-4 rounded-xl border border-gray-200">
+            
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="flex flex-wrap items-center space-x-2">
+                <label for="nouveau_statut" class="text-sm font-medium text-gray-700 whitespace-nowrap">
+                    Appliquer le statut :
+                </label>
+                
+                <select id="nouveau_statut" name="nouveau_statut" required
+                        class="px-3 py-2 border border-gray-300 rounded-lg font-medium text-gray-700 focus:ring-fn-orange focus:border-fn-orange">
+                    <option value="Présélectionné">Présélectionné</option>
+                    <option value="Refusé">Refusé</option>
+                    <option value="Entretien">Entretien</option>
+                </select>
+
+                <span class="text-sm text-gray-700 whitespace-nowrap">pour les projets ayant un Score IA supérieur ou égal à</span>
+
+                {# 🚨 Utilisation de score_seuil pour définir le seuil de score IA #}
+                <input type="number" id="score_seuil" name="score_seuil" value="80" min="0" max="100" required
+                       class="w-20 px-3 py-2 border border-gray-300 rounded-lg text-center font-bold focus:ring-fn-orange focus:border-fn-orange transition duration-150">
+                       
+                <span class="text-sm text-gray-700 whitespace-nowrap">%</span>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                
+
+                <button type="submit" id="submit-masse-button"
+                        class="inline-flex items-center rounded-md bg-fn-orange px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-fn-orange/90 transition duration-150">
+                    <span id="button-text">Confirmer l'Action de Masse</span>
+                    <span id="button-spinner" class="hidden ml-2 spinner"></span>
+                </button>
+            </div>
+        </form>
+        <div id="flash-container-masse" class="mt-4">
+            </div>
+    </div>
+    
+    <div class="mt-8 flow-root">
+        <div class="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+            <div class="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
+                <div class="overflow-hidden shadow-2xl ring-1 ring-gray-200 sm:rounded-lg">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th scope="col" class="py-3.5 pl-4 pr-3 text-left text-sm font-extrabold text-fn-dark sm:pl-6">CANDIDAT / CONTACT</th>
+                                <th scope="col" class="px-3 py-3.5 text-left text-sm font-extrabold text-fn-dark">STATUT SÉLECTION</th>
+                                <th scope="col" class="px-3 py-3.5 text-left text-sm font-extrabold text-fn-dark">SCORE IA</th>
+                                <th scope="col" class="px-3 py-3.5 text-left text-sm font-extrabold text-fn-dark">EXPÉRENCE ENT.</th>
+                                <th scope="col" class="px-3 py-3.5 text-left text-sm font-extrabold text-fn-dark">COMMENTAIRE IA</th> <th scope="col" class="px-3 py-3.5 text-left text-sm font-extrabold text-fn-dark">DATE SOUMISSION</th>
+                                <th scope="col" class="relative py-3.5 pl-3 pr-4 sm:pr-6 text-right">
+                                    ACTIONS
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 bg-white">
+                            {% for candidature in candidatures %}
+                            <tr class="hover:bg-gray-50 transition duration-100">
+                                <td class="py-4 pl-4 pr-3 text-sm sm:pl-6">
+                                    <div class="font-medium text-fn-dark">
+                                        {{ candidature.candidat.prenom }} {{ candidature.candidat.nom }}
+                                    </div>
+                                    <div class="text-gray-500">{{ candidature.candidat.email }}</div>
+                                </td>
+                                
+                                <td class="whitespace-nowrap px-3 py-4 text-sm font-medium">
+                                    <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold 
+                                        {% if candidature.statut_selection == 'Nouveau' %} bg-blue-100 text-blue-800
+                                        {% elif candidature.statut_selection == 'Présélectionné' %} bg-fn-green/20 text-fn-green
+                                        {% else %} bg-gray-200 text-gray-800
+                                        {% endif %}">
+                                        {{ candidature.statut_selection }}
+                                    </span>
+                                </td>
+
+                                <td class="whitespace-nowrap px-3 py-4 text-sm">
+                                    <span class="score-ia-badge">
+                                        {# Utiliser 'is not none' pour garantir que 0 est affiché #}
+                                        {% if candidature.score_ia is not none %}
+                                            {{ candidature.score_ia }} %
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </span>
+                                </td>
+
+                                <td class="whitespace-nowrap px-3 py-4 text-sm font-medium 
+                                    {% if candidature.experience_entrepreuneriale %} text-fn-green 
+                                    {% else %} text-fn-red 
+                                    {% endif %}">
+                                    {{ 'Oui' if candidature.experience_entrepreuneriale else 'Non' }}
+                                </td>
+                                
+                                <td class="px-3 py-4 text-sm text-gray-700 max-w-xs">
+                                    <p class="truncate hover:whitespace-normal hover:overflow-visible transition duration-500 hover:z-10 bg-white p-1 rounded-md">
+                                        {{ candidature.commentaire_ia | default('Pas encore d\'évaluation IA.', true) }}
+                                    </p>
+                                </td>
+                                
+                                <td class="whitespace-nowrap px-3 py-4 text-sm text-gray-500">
+                                    {{ candidature.date_soumission.strftime('%d/%m/%Y') }}
+                                </td>
+                                
+                                <td class="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-6 space-x-3">
+                                    
+                                    <a href="{{ url_for('main.detail_candidature', candidature_id=candidature.id) }}" 
+                                       class="text-fn-orange hover:text-fn-dark font-semibold transition duration-150">
+                                        Voir Dossier
+                                    </a>
+
+                                    {% if candidature.statut_selection == 'Présélectionné' %}
+                                    <form action="{{ url_for('main.modifier_statut_unitaire', candidature_id=candidature.id) }}" 
+                                          method="POST" 
+                                          class="inline-block ml-3" 
+                                          onsubmit="return confirm('Confirmer la DÉSÉLECTION ? Le statut passera à Nouveau.')">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"> <input type="hidden" name="statut" value="Nouveau">
+                                        <button type="submit" class="text-fn-red hover:text-red-800 font-semibold transition duration-150">
+                                            Désélectionner
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <form action="{{ url_for('main.modifier_statut_unitaire', candidature_id=candidature.id) }}" 
+                                          method="POST" 
+                                          class="inline-block ml-3" 
+                                          onsubmit="return confirm('Confirmer la SÉLECTION ? Le statut passera à Présélectionné.')">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"> <input type="hidden" name="statut" value="Présélectionné">
+                                        <button type="submit" class="text-fn-green hover:text-green-800 font-semibold transition duration-150">
+                                            Sélectionner
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-8 text-lg text-gray-500 bg-gray-50">
+                                    <svg class="w-12 h-12 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    <span class="font-semibold">Aucune candidature trouvée pour cet appel.</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('selection-masse-form');
+        const submitButton = document.getElementById('submit-masse-button');
+        const buttonText = document.getElementById('button-text');
+        const buttonSpinner = document.getElementById('button-spinner');
+        const flashContainer = document.getElementById('flash-container-masse');
+        
+        function showFlashMessage(message, category) {
+            const cssClass = category === 'success' ? 'bg-green-100 border-green-400 text-green-700' : 'bg-red-100 border-red-400 text-red-700';
+            flashContainer.innerHTML = `
+                <div class="border px-4 py-3 rounded relative ${cssClass}" role="alert">
+                    <strong class="font-bold">${category.toUpperCase()}!</strong>
+                    <span class="block sm:inline ml-2">${message}</span>
+                </div>
+            `;
+            if (category === 'success') {
+                setTimeout(() => {
+                    window.location.reload(); 
+                }, 1000); 
+            } else {
+                setTimeout(() => {
+                    flashContainer.innerHTML = '';
+                }, 5000);
+            }
+        }
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault(); 
+            
+            // Récupérer 'score_seuil'
+            const seuil = document.getElementById('score_seuil').value;
+            const statut = document.getElementById('nouveau_statut').value;
+            
+            if (!seuil || !statut) {
+                showFlashMessage("Veuillez choisir un seuil de score et un statut.", 'error');
+                return;
+            }
+
+            const confirmationMessage = `Confirmez-vous l'application du statut '${statut}' à tous les projets dont le Score IA est supérieur ou égal à ${seuil} % ?`;
+
+            if (!confirm(confirmationMessage)) {
+                return; 
+            }
+
+            submitButton.disabled = true;
+            buttonText.textContent = 'Application en cours...';
+            buttonSpinner.classList.remove('hidden');
+            flashContainer.innerHTML = ''; 
+            const formData = new URLSearchParams();
+            
+            // Envoyer 'score_seuil' au lieu de 'nombre_projets'
+            formData.append('score_seuil', seuil);
+            formData.append('nouveau_statut', statut);
+            
+            // Récupère le CSRF token du champ caché
+            const csrfTokenElement = document.querySelector('#selection-masse-form input[name="csrf_token"]');
+            if (csrfTokenElement) {
+                formData.append('csrf_token', csrfTokenElement.value);
+            }
+
+            fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                }
+            })
+            .then(response => {
+                
+                if (response.headers.get('content-type') && response.headers.get('content-type').includes('application/json')) {
+                    return response.json().then(data => {
+                        if (!response.ok) {
+                            // Si statut erreur, ou si le JSON indique une erreur
+                            throw new Error(data.message || "Erreur lors de l'application de la sélection.");
+                        }
+                        return data;
+                    });
+                }
+                
+                // Si la requête réussit mais retourne une redirection (comportement Flask typique après POST)
+                if (response.ok || response.status === 302) {
+                    // On suppose le succès pour déclencher le rechargement immédiat
+                    return { success: true, message: `Action de sélection de masse déclenchée.` };
+                }
+                
+                throw new Error(`Erreur réseau ou du serveur (${response.status}).`);
+
+            })
+            .then(data => {
+                if (data.success) {
+                    // Si le backend répond en JSON, on utilise son message (idéal)
+                    const finalMessage = data.message.includes('déclenchée') ? "La sélection de masse a été appliquée avec succès." : data.message;
+                    showFlashMessage(finalMessage, 'success');
+                }
+            })
+            .catch(error => {
+                console.error('AJAX Error:', error);
+                showFlashMessage(error.message || "Une erreur inconnue est survenue.", 'error');
+            })
+            .finally(() => {
+                // Réactive le bouton et masque le spinner uniquement si le rechargement n'a pas été déclenché
+                if (buttonSpinner.classList.contains('hidden') === false) { 
+                    submitButton.disabled = false;
+                    buttonText.textContent = 'Confirmer l\'Action de Masse';
+                    buttonSpinner.classList.add('hidden');
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

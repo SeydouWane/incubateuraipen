@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block title %}Dossier de Candidature | {{ candidature.candidat.nom }}{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <style>
+        .fn-dark { color: #1F2937; }
+        .fn-orange { color: #D97706; }
+        .bg-fn-orange-light { background-color: #fef3c7; } /* fn-orange/20 */
+        .border-fn-orange { border-color: #D97706; }
+        .text-fn-green { color: #10B981; }
+        .text-fn-red { color: #EF4444; }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
+    
+    <div class="mb-10 flex flex-col sm:flex-row justify-between items-start sm:items-center border-b-4 border-fn-orange pb-4">
+        <div>
+            <h1 class="text-4xl font-extrabold fn-dark">
+                Dossier de Candidature
+            </h1>
+            <p class="mt-1 text-lg text-gray-600">
+                **{{ candidature.candidat.prenom }} {{ candidature.candidat.nom }}** | 
+                <span class="fn-orange font-semibold">{{ candidature.appel.titre }}</span>
+            </p>
+        </div>
+        <div class="flex space-x-3 mt-4 sm:mt-0">
+            <a href="{{ url_for('main.voir_candidatures_appel', appel_id=candidature.appel.id) }}" 
+               class="inline-flex items-center rounded-md bg-gray-300 px-4 py-2 text-sm font-semibold text-gray-800 shadow-sm hover:bg-gray-400 transition">
+                ← Retour
+            </a>
+            {# Ajoutez ici le lien ou le modal pour la mise à jour du Statut si nécessaire #}
+            <button class="inline-flex items-center rounded-md bg-fn-orange px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-fn-orange/90 transition">
+                Mettre à jour le Statut
+            </button>
+        </div>
+    </div>
+    
+    <div class="mb-10 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+        <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-fn-orange text-center transition hover:shadow-xl">
+            <p class="text-xs font-semibold uppercase text-gray-500">Statut Actuel</p>
+            <span class="inline-flex items-center rounded-full px-4 py-1 mt-2 text-lg font-bold
+                {% if candidature.statut_selection == 'Nouveau' %} bg-blue-100 text-blue-800
+                {% elif candidature.statut_selection == 'Présélectionné' %} bg-green-100 text-green-800
+                {% else %} bg-gray-100 text-gray-800
+                {% endif %}">
+                {{ candidature.statut_selection }}
+            </span>
+        </div>
+        <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-gray-300 text-center transition hover:shadow-xl">
+            <p class="text-xs font-semibold uppercase text-gray-500">Score IA</p>
+            <p class="text-3xl font-extrabold fn-orange mt-1">
+                {{ candidature.score_ia if candidature.score_ia else 'N/A' }}
+            </p>
+        </div>
+        <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-gray-300 text-center transition hover:shadow-xl">
+            <p class="text-xs font-semibold uppercase text-gray-500">Expérience & Disponibilité</p>
+            <p class="text-sm text-gray-700 mt-2">Exp. Entre. : <span class="font-medium text-{{ 'green' if candidature.experience_entrepreuneriale else 'red' }}-600">{{ 'Oui' if candidature.experience_entrepreuneriale else 'Non' }}</span></p>
+            <p class="text-sm text-gray-700 mt-1">Disponibilité : <span class="font-medium text-{{ 'green' if candidature.disponibilite else 'red' }}-600">{{ 'Temps Plein' if candidature.disponibilite else candidature.dispo_generale }}</span></p>
+        </div>
+        <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-gray-300 text-center transition hover:shadow-xl">
+            <p class="text-xs font-semibold uppercase text-gray-500">Date de Soumission</p>
+            <p class="text-lg font-semibold text-gray-700 mt-2">
+                {{ candidature.date_soumission.strftime('%d/%m/%Y') }}
+            </p>
+            <p class="text-sm text-gray-500">
+                à {{ candidature.date_soumission.strftime('%H:%M') }}
+            </p>
+        </div>
+    </div>
+
+    <div class="space-y-10">
+
+        {# Section 1: Coordonnées et Profil #}
+        <div class="bg-white p-8 rounded-xl shadow-2xl border-t-8 border-fn-orange">
+            <h2 class="text-2xl font-bold fn-dark mb-6">1. Coordonnées et Profil</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-y-6 gap-x-8 text-sm">
+                {% macro info_field(label, value) %}
+                <div>
+                    <dt class="font-medium text-gray-500 border-b border-gray-100 pb-1">{{ label }}</dt>
+                    <dd class="mt-1 text-gray-900 font-medium text-base">{{ value }}</dd>
+                </div>
+                {% endmacro %}
+                
+                {{ info_field('Nom Complet', candidature.candidat.nom ~ ' ' ~ candidature.candidat.prenom) }}
+                {{ info_field('Email', candidature.candidat.email) }}
+                {{ info_field('Téléphone', candidature.candidat.indicatif_tel ~ candidature.candidat.telephone) }}
+
+                {{ info_field('Genre', candidature.candidat.genre) }}
+                {{ info_field('Date de Naissance', candidature.candidat.date_naissance.strftime('%d/%m/%Y')) }}
+                {{ info_field('Région/Département', candidature.candidat.region ~ ' / ' ~ candidature.candidat.departement) }}
+                
+                {{ info_field('Niveau d\'Études', candidature.candidat.niveau_etudes) }}
+                {{ info_field('Spécialité', candidature.candidat.specialite if candidature.candidat.specialite else 'Non spécifié') }}
+                {{ info_field('Situation Professionnelle', candidature.candidat.situation_pro) }}
+            </div>
+        </div>
+
+        {# Section 2: Détails du Projet #}
+        <div class="bg-white p-8 rounded-xl shadow-2xl border-t-8 border-indigo-500">
+            <h2 class="text-2xl font-bold fn-dark mb-6">2. Détails du Projet</h2>
+            <div class="space-y-8 text-sm">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-8">
+                    {{ info_field('Secteur d\'Activité', candidature.secteur_activite) }}
+                    {{ info_field('Stade du Projet', candidature.stade_projet) }}
+                </div>
+                
+                {% macro text_area_field(label, value) %}
+                <div class="border-t pt-4">
+                    <dt class="font-bold text-gray-700 mb-2">{{ label }}</dt>
+                    <dd class="text-gray-900 whitespace-pre-line bg-gray-50 p-4 rounded-lg border text-base shadow-inner">
+                        {{ value }}
+                    </dd>
+                </div>
+                {% endmacro %}
+
+                {{ text_area_field('Description courte du Projet', candidature.description_projet) }}
+                {{ text_area_field('Place du Numérique', candidature.place_numerique) }}
+                {{ text_area_field('Problèmes Majeurs Identifiés', candidature.problemes_identifies) }}
+                {{ text_area_field('Solution Proposée', candidature.solution_proposee) }}
+                {{ text_area_field('Proposition de Valeur Unique', candidature.proposition_valeur) }}
+                {{ text_area_field('Le Marché (taille, cibles, concurrence)', candidature.le_marche) }}
+                {{ text_area_field('Modèle Économique', candidature.modele_economique) }}
+                {{ text_area_field('Besoins en Financement', candidature.besoin_financement) }}
+                {{ text_area_field('Prochaines Étapes prévues', candidature.prochaines_etapes) }}
+                {{ text_area_field('L\'Équipe (rôles, compétences clés)', candidature.equipe) }}
+            </div>
+        </div>
+
+        {# Section 3: Motivation et Capacité #}
+        <div class="bg-white p-8 rounded-xl shadow-2xl border-t-8 border-purple-500">
+            <h2 class="text-2xl font-bold fn-dark mb-6">3. Motivation et Capacité</h2>
+            <div class="space-y-8 text-sm">
+                {{ text_area_field('Motivation pour intégrer le programme', candidature.motivation) }}
+                {{ text_area_field('Attentes concrètes du programme', candidature.attentes) }}
+                {{ text_area_field('Compétences et forces apportées au projet', candidature.competences_projet) }}
+            </div>
+        </div>
+
+        {# Section 4: Documents (CV, Diplôme, Certifications de base) #}
+        <div class="bg-white p-8 rounded-xl shadow-2xl border-t-8 border-red-500">
+            <h2 class="text-2xl font-bold fn-dark mb-6">4. Documents et Certifications</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm">
+                <div>
+                    <dt class="font-bold text-gray-700 mb-2">Curriculum Vitae (CV)</dt>
+                    <dd class="mt-1">
+                        <a href="{{ url_for('static', filename=candidature.lien_cv) }}" target="_blank" 
+                           class="text-red-600 hover:text-red-800 font-medium underline flex items-center bg-red-50 p-3 rounded-lg border border-red-200 transition hover:bg-red-100">
+                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                            Télécharger le CV (Fichier)
+                        </a>
+                    </dd>
+                </div>
+                <div>
+                    <dt class="font-bold text-gray-700 mb-2">Copie du dernier Diplôme</dt>
+                    <dd class="mt-1">
+                        {% if candidature.lien_diplome %}
+                        <a href="{{ url_for('static', filename=candidature.lien_diplome) }}" target="_blank" 
+                           class="text-red-600 hover:text-red-800 font-medium underline flex items-center bg-red-50 p-3 rounded-lg border border-red-200 transition hover:bg-red-100">
+                             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                            Télécharger le Diplôme (Fichier)
+                        </a>
+                        {% else %}
+                        <span class="text-gray-500 italic flex items-center bg-gray-50 p-3 rounded-lg border border-gray-200">
+                             <svg class="w-5 h-5 mr-2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                            Non fourni.
+                        </span>
+                        {% endif %}
+                    </dd>
+                </div>
+            </div>            
+            <div class="mt-8 pt-6 border-t border-gray-200">
+                <dt class="font-bold text-gray-700 mb-2">Certifications</dt>
+                <dd class="mt-1 space-y-2 text-base">
+                    <p class="text-gray-900 flex items-center">
+                        <span class="mr-2 h-2 w-2 rounded-full bg-{{ 'green' if candidature.charte_force_n else 'red' }}-500"></span>
+                        Charte Force-N acceptée : 
+                        <span class="font-bold ml-2 text-{{ 'green' if candidature.charte_force_n else 'red' }}-600">{{ 'Oui' if candidature.charte_force_n else 'Non' }}</span>
+                    </p>
+                    <p class="text-gray-900 flex items-center">
+                        <span class="mr-2 h-2 w-2 rounded-full bg-{{ 'green' if candidature.certifie else 'red' }}-500"></span>
+                        Exactitude des informations certifiée : 
+                        <span class="font-bold ml-2 text-{{ 'green' if candidature.certifie else 'red' }}-600">{{ 'Oui' if candidature.certifie else 'Non' }}</span>
+                    </p>
+                </dd>
+            </div>
+        </div>
+
+        {# NOUVELLE SECTION : 5. Documents Légaux pour Validation #}
+        <div class="bg-white p-8 rounded-xl shadow-2xl border-t-8 border-green-500">
+            <h2 class="text-2xl font-bold fn-dark mb-6 flex items-center">
+                <svg class="w-6 h-6 mr-3 text-green-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 00-1 1v10a2 2 0 002 2h10a2 2 0 002-2V5a1 1 0 00-1-1h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd"></path></svg>
+                5. Documents Légaux (Validation Post-Sélection)
+            </h2>
+
+            <div class="mb-4">
+                <p class="font-bold text-gray-700 mb-2">Statut des Documents Légaux :</p>
+                <span class="inline-flex items-center rounded-full px-4 py-1 text-lg font-bold
+                    {% if candidature.statut_documents == 'Complet' %} bg-green-100 text-fn-green
+                    {% elif candidature.statut_documents == 'Rejeté' %} bg-red-100 text-fn-red
+                    {% elif candidature.statut_documents in ['Soumis (Vérification)', 'Notifié'] %} bg-yellow-100 text-yellow-800
+                    {% else %} bg-gray-100 text-gray-800
+                    {% endif %}">
+                    {{ candidature.statut_documents or 'En attente de soumission' }}
+                </span>
+            </div>
+
+            {% set download_base_url = url_for('main.download_document', filename='PLACEHOLDER') %}
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 border-t border-gray-200">
+                
+                {# FICHIER CHARTE SIGNÉE #}
+                <div class="p-4 border rounded-lg {{ 'bg-gray-50' if not candidature.fichier_charte_signee else 'bg-green-50 border-green-200' }}">
+                    <dt class="font-semibold text-gray-600 mb-2 flex items-center">
+                        <svg class="w-4 h-4 mr-1 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.69C17.176 19.29 21 14.59 21 9c0-1.03-.178-2.012-.494-2.944z"></path></svg>
+                        Charte Signée
+                    </dt>
+                    <dd>
+                        {% if candidature.fichier_charte_signee %}
+                            <a href="{{ download_base_url.replace('PLACEHOLDER', candidature.fichier_charte_signee) }}" target="_blank" 
+                               class="text-blue-600 hover:text-blue-800 font-medium underline text-sm block">
+                                Télécharger ({{ candidature.fichier_charte_signee | truncate(25, True, '...') }})
+                            </a>
+                        {% else %}
+                            <span class="text-gray-500 italic text-sm">Non téléversé.</span>
+                        {% endif %}
+                    </dd>
+                </div>
+                
+                {# FICHIER CNI #}
+                <div class="p-4 border rounded-lg {{ 'bg-gray-50' if not candidature.fichier_cni else 'bg-green-50 border-green-200' }}">
+                    <dt class="font-semibold text-gray-600 mb-2 flex items-center">
+                        <svg class="w-4 h-4 mr-1 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v4m-5 4h.01M19 18h.01M3 21h18a2 2 0 002-2V5a2 2 0 00-2-2H3a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                        Carte d'Identité (CNI)
+                    </dt>
+                    <dd>
+                        {% if candidature.fichier_cni %}
+                            <a href="{{ download_base_url.replace('PLACEHOLDER', candidature.fichier_cni) }}" target="_blank" 
+                               class="text-blue-600 hover:text-blue-800 font-medium underline text-sm block">
+                                Télécharger ({{ candidature.fichier_cni | truncate(25, True, '...') }})
+                            </a>
+                        {% else %}
+                            <span class="text-gray-500 italic text-sm">Non téléversé.</span>
+                        {% endif %}
+                    </dd>
+                </div>
+                
+                {# FICHIER DOMICILE #}
+                <div class="p-4 border rounded-lg {{ 'bg-gray-50' if not candidature.fichier_domicile else 'bg-green-50 border-green-200' }}">
+                    <dt class="font-semibold text-gray-600 mb-2 flex items-center">
+                        <svg class="w-4 h-4 mr-1 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        Preuve de Domicile
+                    </dt>
+                    <dd>
+                        {% if candidature.fichier_domicile %}
+                            <a href="{{ download_base_url.replace('PLACEHOLDER', candidature.fichier_domicile) }}" target="_blank" 
+                               class="text-blue-600 hover:text-blue-800 font-medium underline text-sm block">
+                                Télécharger ({{ candidature.fichier_domicile | truncate(25, True, '...') }})
+                            </a>
+                        {% else %}
+                            <span class="text-gray-500 italic text-sm">Non téléversé.</span>
+                        {% endif %}
+                    </dd>
+                </div>
+
+            </div>
+            
+            {# ACTIONS ADMIN : VALIDER / REJETER #}
+            {% if candidature.statut_documents in ['Soumis (Vérification)', 'Notifié'] and (candidature.fichier_charte_signee and candidature.fichier_cni and candidature.fichier_domicile) %}
+                <div class="mt-8 pt-6 border-t border-gray-300">
+                    <p class="text-lg font-bold text-fn-dark mb-4">Actions de Validation :</p>
+                    <div class="flex space-x-4">
+                        
+                        {# Action de Validation #}
+                        <form action="{{ url_for('main.valider_documents', candidature_id=candidature.id) }}" 
+                              method="POST" 
+                              onsubmit="return confirm('Confirmez-vous la VALIDATION de TOUS les documents légaux pour ce candidat ? Le candidat sera notifié.')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"> 
+                            <button type="submit" 
+                                    class="inline-flex items-center rounded-md bg-fn-green px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-green-700 transition">
+                                <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                Valider les Documents
+                            </button>
+                        </form>
+                        
+                        {# Action de Rejet #}
+                        <form action="{{ url_for('main.rejeter_documents', candidature_id=candidature.id) }}" 
+                              method="POST" 
+                              onsubmit="return confirm('Confirmez-vous le REJET des documents légaux ? Le statut sera mis à jour et le candidat sera notifié.')">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"> 
+                            <button type="submit" 
+                                    class="inline-flex items-center rounded-md bg-fn-red px-4 py-2 text-sm font-semibold text-white shadow-md hover:bg-red-700 transition">
+                                <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                                Rejeter les Documents
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% elif candidature.statut_documents == 'Complet' %}
+                 <div class="mt-8 pt-4 border-t border-green-300">
+                    <p class="text-sm font-bold text-fn-green">
+                        <svg class="w-4 h-4 inline mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                        Documents **Validés** et acceptés. Aucune action requise.
+                    </p>
+                </div>
+            {% else %}
+                <div class="mt-8 pt-4 border-t border-gray-300">
+                    <p class="text-sm font-bold text-gray-500">
+                        Documents en attente de soumission par le candidat.
+                    </p>
+                </div>
+            {% endif %}
+
+        </div>
+        
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Succès de Candidature | FORCE-N</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='css/lendenumerique.png') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+          theme: {
+            extend: {
+              colors: {
+                'fn-dark': '#1F2937',     /* Gris foncé */
+                'fn-orange': '#D97706',   /* Orange Brûlé pour les accents */
+                'fn-green': '#10B981',    /* Vert pour les succès et actions positives */
+              }
+            }
+          }
+        }
+    </script>
+
+    <style>
+        /* Style pour l'image d'arrière-plan */
+        .hero-background {
+            /* Utilisation de l'image de fond demandée */
+            background-image: url('{{ url_for("static", filename="css/force-n--mob.jpg") }}');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        
+        /* Overlay semi-transparent pour améliorer la lisibilité */
+        .hero-overlay {
+            background-color: rgba(255, 255, 255, 0.85); /* 85% blanc pour un fond clair */
+        }
+    </style>
+</head>
+
+<body class="min-h-screen hero-background flex items-center justify-center p-4">
+    
+    <div class="hero-overlay w-full h-full absolute inset-0"></div>
+
+    <div class="max-w-xl w-full mx-auto bg-white p-6 sm:p-10 rounded-2xl shadow-3xl text-center relative z-10 border-t-8 border-fn-green">
+        
+        <div class="mb-6">
+            <svg class="mx-auto h-20 w-20 text-fn-green" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+        </div>
+        
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-fn-dark mb-4">
+            Candidature Soumise avec Succès !
+        </h1>
+        
+        <p class="text-lg text-gray-700 mb-6">
+            Merci pour votre intérêt pour le programme AIPEN FORCE-N. 
+            Votre candidature a été enregistrée.
+        </p>
+        
+        <div class="p-4 bg-fn-orange/10 border-l-4 border-fn-orange text-fn-dark text-sm mb-8 rounded-md">
+            <p class="font-bold text-base mb-1">Prochaines étapes :</p>
+            <p>L'équipe d'évaluation procédera à l'analyse de votre dossier. Vous serez recontacté(e) par email concernant le statut de votre candidature d'ici les prochaines semaines.</p>
+        </div>
+        
+        <div class="flex justify-center space-x-4">
+            </div>
+
+        <p class="mt-8 text-xs text-gray-500">
+            Une confirmation détaillée a également été envoyée à l'adresse email fournie.
+        </p>
+    </div>
+
+</body>
+</html>

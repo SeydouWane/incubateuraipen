@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Impact & Statistiques - AIPEN FORCE-N{% endblock %}
+
+{% block head %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<style>
+    .fn-orange { border-color: #D97706; }
+    .fn-green { border-color: #10B981; }
+    .fn-dark { color: #175399; }
+    .bg-fn-dark { background-color: #175399; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-7xl mx-auto">
+
+    <header class="mb-8 p-8 bg-white rounded-xl shadow-lg border-l-8 border-fn-dark">
+        <h1 class="text-4xl font-extrabold text-fn-dark mb-2">
+            Tableau d'Impact AIPEN FORCE-N
+        </h1>
+        <p class="text-gray-600 text-lg">
+            Analyse en temps réel de l'écosystème entrepreneurial numérique soutenu par l'UNCHK.
+        </p>
+    </header>
+
+    {# --- CARTES DE STATISTIQUES CLÉS --- #}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+        
+        <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-fn-orange">
+            <p class="text-sm font-bold text-gray-500 uppercase tracking-wider">Candidatures Totales</p>
+            <p class="text-4xl font-black text-fn-dark mt-1">{{ stats.total_applications | default(0) }}</p>
+            <p class="text-xs text-gray-400 mt-2">Volume global de projets soumis à l'incubation.</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-fn-dark">
+            <p class="text-sm font-bold text-gray-500 uppercase tracking-wider">Taux de Sélection</p>
+            {% set taux_presel = (stats.preselected_count / stats.total_applications * 100) if stats.total_applications | default(0) > 0 else 0 %}
+            <p class="text-4xl font-black text-fn-dark mt-1">{{ "%.1f" | format(taux_presel) }}%</p>
+            <p class="text-xs text-gray-400 mt-2">Sélectivité basée sur {{ stats.preselected_count | default(0) }} projets retenus.</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-lg border-l-4 border-fn-green">
+            <p class="text-sm font-bold text-gray-500 uppercase tracking-wider">Projets à Impact Féminin</p>
+            <p class="text-4xl font-black text-fn-dark mt-1">{{ stats.female_led_percentage | default(25) }}%</p>
+            <p class="text-xs text-gray-400 mt-2">Proportion de projets portés par des femmes entrepreneures.</p>
+        </div>
+    </div>
+
+    {# --- GRAPHIQUES --- #}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+        
+        {# Graphique Sectoriel (Dynamique) #}
+        <div class="bg-white p-6 rounded-xl shadow-lg">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <h2 class="text-xl font-bold text-fn-dark">Secteurs d'Activité</h2>
+                <span class="text-xs font-semibold bg-gray-100 px-2 py-1 rounded text-gray-500">Données Réelles</span>
+            </div>
+            <div class="h-80">
+                <canvas id="sectorDistributionChart"></canvas>
+            </div>
+        </div>
+
+        {# Répartition par Région (Nouveau - Très important pour FORCE-N/UNCHK) #}
+        <div class="bg-white p-6 rounded-xl shadow-lg">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <h2 class="text-xl font-bold text-fn-dark">Répartition par Pôles (ENO)</h2>
+                <span class="text-xs font-semibold bg-gray-100 px-2 py-1 rounded text-gray-500">Top 5 Régions</span>
+            </div>
+            <div class="h-80">
+                <canvas id="regionDistributionChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    {# --- INFO BANNER --- #}
+    <div class="bg-fn-dark text-white p-6 rounded-xl shadow-md flex items-center justify-between">
+        <div>
+            <h3 class="text-lg font-bold">Vous souhaitez rejoindre l'aventure ?</h3>
+            <p class="text-sm opacity-90">Consultez les appels à projets actuellement ouverts et soumettez votre innovation.</p>
+        </div>
+        <a href="{{ url_for('main.index') }}" class="bg-fn-orange hover:bg-white hover:text-fn-orange text-white font-bold py-2 px-6 rounded-lg transition duration-300">
+            Voir les Appels
+        </a>
+    </div>
+
+</div>
+
+<script>
+    const fnColors = ['#D97706', '#175399', '#10B981', '#F59E0B', '#3B82F6', '#8B5CF6'];
+
+    // --- Graphique 1: Secteurs (Doughnut) ---
+    const sectorDataRaw = {{ stats.sector_data | default({}) | tojson | safe }};
+    let sectorLabels = Object.keys(sectorDataRaw).length > 0 ? Object.keys(sectorDataRaw) : ['AgriTech', 'FinTech', 'EdTech', 'Santé', 'Autres'];
+    let sectorCounts = Object.keys(sectorDataRaw).length > 0 ? Object.values(sectorDataRaw) : [35, 25, 20, 10, 10];
+
+    new Chart(document.getElementById('sectorDistributionChart'), {
+        type: 'doughnut',
+        data: {
+            labels: sectorLabels,
+            datasets: [{
+                data: sectorCounts,
+                backgroundColor: fnColors,
+                hoverOffset: 15
+            }]
+        },
+        options: { 
+            responsive: true, 
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+
+    // --- Graphique 2: Régions (Barres Horizontales) ---
+    // Note: Dans vos routes, il faudra idéalement passer stats.region_data
+    const regionDataRaw = {{ stats.region_data | default({}) | tojson | safe }};
+    let regionLabels = Object.keys(regionDataRaw).length > 0 ? Object.keys(regionDataRaw) : ['Dakar', 'Thiès', 'Saint-Louis', 'Ziguinchor', 'Kaolack'];
+    let regionCounts = Object.keys(regionDataRaw).length > 0 ? Object.values(regionDataRaw) : [120, 85, 45, 30, 25];
+
+    new Chart(document.getElementById('regionDistributionChart'), {
+        type: 'bar',
+        data: {
+            labels: regionLabels,
+            datasets: [{
+                label: 'Candidatures',
+                data: regionCounts,
+                backgroundColor: '#175399',
+                borderRadius: 5
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true } }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Créer un Appel | Administration{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto py-10 px-4">
+    
+    <nav class="flex mb-8 text-sm text-gray-500" aria-label="Breadcrumb">
+        <ol class="flex items-center space-x-2">
+            <li><a href="{{ url_for('main.aipen_dashboard') }}" class="hover:text-fn-orange transition">Dashboard</a></li>
+            <li><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></li>
+            <li class="font-semibold text-fn-dark">Nouvel appel</li>
+        </ol>
+    </nav>
+
+    <header class="mb-10">
+        <h1 class="text-4xl font-black text-fn-dark tracking-tight">
+            Propulser une <span class="text-fn-orange">Opportunité</span>
+        </h1>
+        <p class="mt-2 text-lg text-gray-600">Configurez les paramètres de votre nouvel appel à candidatures.</p>
+    </header>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+        <form method="POST" action="{{ url_for('main.creer_appel') }}" class="divide-y divide-gray-100">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="p-8 space-y-6">
+                <div class="flex items-center space-x-3 mb-2">
+                    <div class="p-2 bg-fn-orange/10 rounded-lg">
+                        <svg class="w-5 h-5 text-fn-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    </div>
+                    <h2 class="text-xl font-bold text-fn-dark">Contenu de l'appel</h2>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label for="titre" class="block text-sm font-bold text-gray-700 mb-1">Titre de l'Appel <span class="text-red-500">*</span></label>
+                        <input type="text" id="titre" name="titre" placeholder="ex: Incubation Cohorte #3 - 2026" required 
+                               class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-4 focus:ring-fn-orange/10 focus:border-fn-orange transition-all outline-none">
+                    </div>
+
+                    <div>
+                        <label for="description" class="block text-sm font-bold text-gray-700 mb-1">Description détaillée <span class="text-red-500">*</span></label>
+                        <textarea id="description" name="description" rows="5" placeholder="Décrivez les objectifs, critères et avantages..." required 
+                                  class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-4 focus:ring-fn-orange/10 focus:border-fn-orange transition-all outline-none resize-none"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-8 bg-gray-50/50 space-y-6">
+                <div class="flex items-center space-x-3 mb-2">
+                    <div class="p-2 bg-fn-green/10 rounded-lg">
+                        <svg class="w-5 h-5 text-fn-green" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    </div>
+                    <h2 class="text-xl font-bold text-fn-dark">Calendrier et Visibilité</h2>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-2">
+                        <label for="date_debut" class="block text-sm font-bold text-gray-700">Ouverture</label>
+                        <input type="date" id="date_debut" name="date_debut" required 
+                               class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-fn-green/10 focus:border-fn-green transition-all outline-none">
+                    </div>
+                    <div class="space-y-2">
+                        <label for="date_fin" class="block text-sm font-bold text-gray-700">Clôture</label>
+                        <input type="date" id="date_fin" name="date_fin" required 
+                               class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-4 focus:ring-fn-green/10 focus:border-fn-green transition-all outline-none">
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <label for="statut" class="block text-sm font-bold text-gray-700">État initial du formulaire</label>
+                    <div class="relative">
+                        <select id="statut" name="statut" 
+                                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl appearance-none focus:ring-4 focus:ring-fn-orange/10 focus:border-fn-orange transition-all outline-none">
+                            <option value="Brouillon" selected>📁 Brouillon (Privé)</option>
+                            <option value="Actif">🟢 Actif (Public immédiatement)</option>
+                            <option value="Inactif">🟡 Inactif (Visible mais fermé)</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-500">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"></path></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-8 flex flex-col sm:flex-row-reverse gap-4 bg-white">
+                <button type="submit" 
+                        class="flex-1 bg-fn-green hover:bg-fn-green/90 text-white font-bold py-4 px-6 rounded-xl transition-all shadow-md hover:shadow-lg active:transform active:scale-95 flex items-center justify-center space-x-2">
+                    <span>Publier l'appel</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"></path></svg>
+                </button>
+                <a href="{{ url_for('main.aipen_dashboard') }}" 
+                   class="flex-1 flex items-center justify-center px-6 py-4 border border-gray-200 rounded-xl text-gray-600 font-bold hover:bg-gray-50 transition-all">
+                    Annuler
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

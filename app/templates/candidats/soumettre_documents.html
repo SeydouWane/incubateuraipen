@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Soumission des Documents Post-Sélection{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <style>
+        .fn-dark { color: #175399; }
+        .text-fn-orange { color: #D97706; }
+        .border-fn-orange { border-color: #D97706; }
+        .bg-fn-green { background-color: #10B981; } 
+        .hover\:bg-fn-green\/90:hover { background-color: #0c9f6f; }
+        .fn-blue-header { background-color: #175399; }
+        .text-fn-blue { color: #175399; }
+        .bg-fn-green\/10 { background-color: rgba(16, 185, 129, 0.1); }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+    
+    <header class="text-center mb-10">
+        <h1 class="text-3xl font-extrabold text-fn-dark">
+            Documents Post-Sélection : <span class="text-fn-orange">{{ candidature.candidat.prenom }}</span>
+        </h1>
+        <p class="mt-2 text-lg text-gray-600">
+            Félicitations pour votre présélection pour l'appel {{ candidature.appel.titre }}! Veuillez soumettre les documents légaux requis ci-dessous.
+        </p>
+    </header>
+
+    {% set statut_bdd = candidature.statut_documents %}
+    
+    {# Définition du statut pour l'affichage (utilise 'En attente' si BDD est NULL) #}
+    {% set statut_actuel_affichage = statut_bdd if statut_bdd and statut_bdd != 'En attente' else 'En Attente de Soumission' %}
+    {# Si la BDD renvoie 'En attente', il est préférable d'utiliser 'En Attente de Soumission' pour plus de clarté utilisateur. #}
+
+    <div class="mb-8 p-6 bg-fn-blue-header rounded-xl shadow-lg text-white">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center">
+                <svg class="w-8 h-8 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                <h2 class="text-xl font-bold">Statut Actuel de votre Dossier</h2>
+            </div>
+            <span class="text-sm font-semibold py-1 px-3 rounded-full bg-fn-orange">
+                {{ statut_actuel_affichage }}
+            </span>
+        </div>
+    </div>
+    
+
+    
+    {# Ces statuts autorisent la soumission ou la re-soumission #}
+    {% set peut_soumettre = statut_bdd in [None, 'En attente', 'Rejeté'] %}
+    
+    {% if statut_bdd == 'Soumis (Vérification)' %}
+        <div class="p-8 mb-8 bg-yellow-100 border-l-4 border-yellow-500 text-yellow-800 rounded-lg shadow-md">
+            <h3 class="text-xl font-bold mb-2">Documents en Cours de Vérification</h3>
+            <p>
+                Vos documents ont été soumis avec succès et sont en cours d'examen par l'équipe AIPEN FORCE-N.
+                Vous ne pouvez pas soumettre de nouveaux fichiers tant que la vérification n'est pas terminée.
+            </p>
+            <p class="mt-2 text-sm">
+                Veuillez consulter votre boîte mail pour la réponse ou attendez la mise à jour de ce statut.
+            </p>
+        </div>
+        
+    {% elif statut_bdd == 'Complet' %}
+        <div class="p-8 mb-8 bg-fn-green/10 border-l-4 border-fn-green text-fn-dark rounded-lg shadow-md">
+            <h3 class="text-xl font-bold mb-2 text-fn-green">Dossier de Documents Validé</h3>
+            <p>
+                Félicitations ! Vos documents ont été vérifiés et acceptés par l'administration.
+                Votre candidature est complète pour cet appel.
+            </p>
+            <p class="mt-2 text-sm text-gray-600">
+                Veuillez vous référer à votre tableau de bord principal pour la suite du processus.
+            </p>
+        </div>
+    
+    {% endif %}
+
+
+    {% if peut_soumettre %}
+        
+        <div class="bg-white shadow-2xl rounded-xl p-8 border-t-8 border-fn-orange">
+
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Étape 1 : Téléchargement et Signature de la Charte</h2>
+            <div class="mb-8 p-4 bg-gray-50 border border-gray-200 rounded-lg flex justify-between items-center flex-wrap">
+                <p class="text-gray-700 max-w-lg mb-4 md:mb-0">
+                    <strong class="font-semibold">Action requise :</strong> Téléchargez la Charte, remplissez-la et assurez-vous qu'elle est <span class="text-fn-orange font-bold">dûment signée</span> avant de passer à l'étape 2.
+                </p>
+                <a href="{{ url_for('main.telecharger_charte') }}" target="_blank"
+                   class="inline-flex items-center rounded-lg border border-fn-orange text-fn-orange px-6 py-3 text-base font-semibold shadow-sm hover:bg-fn-orange/10 transition duration-150">
+                    <svg class="w-5 h-5 inline mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Télécharger la Charte (.docx)
+                </a>
+            </div>
+            
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 mt-10">Étape 2 : Soumission des Documents Légalement Requis</h2>
+
+            {% if statut_bdd == 'Rejeté' %}
+                <div class="p-4 mb-6 bg-red-100 border-l-4 border-red-500 text-red-700 rounded-lg">
+                    <h3 class="font-bold">Re-soumission Requise</h3>
+                    <p class="text-sm">Votre soumission précédente a été rejetée. Veuillez fournir les documents corrigés ci-dessous pour continuer.</p>
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('main.soumettre_documents', token=candidature.token_documents) }}" enctype="multipart/form-data" class="space-y-8">
+                
+                {% if csrf_token %}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% endif %}
+                
+                {# Macro pour afficher le champ et le statut du document #}
+                {% macro document_field(name, label, required, accept_formats, current_status) %}
+                    <div class="p-4 border rounded-lg hover:border-fn-blue-header transition duration-150">
+                        <div class="flex justify-between items-center mb-2">
+                            <label for="{{ name }}" class="block text-xl font-medium text-gray-800 flex items-center">
+                                <svg class="w-6 h-6 mr-3 text-fn-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                                {{ label }} {% if required %}<span class="text-red-500 ml-1 text-sm">*</span>{% endif %}
+                            </label>
+                            
+                            {# Affichage du statut du document individuel #}
+                            {% set status_display = current_status if current_status else 'Non soumis' %}
+                            {% set status_class = 'bg-gray-200 text-gray-700' %}
+                            {% if current_status == 'Soumis' %}
+                                {% set status_class = 'bg-fn-green/10 text-fn-green border border-fn-green' %}
+                            {% elif current_status == 'Rejeté' %}
+                                {% set status_class = 'bg-red-100 text-red-700 border border-red-400' %}
+                            {% endif %}
+                            <span class="text-xs font-semibold py-1 px-3 rounded-full {{ status_class }}">
+                                {{ status_display }}
+                            </span>
+                        </div>
+                        
+                        <p class="text-sm text-gray-500 mb-3 ml-9">
+                            <strong class="font-normal text-gray-600">Formats :</strong> {{ accept_formats }} | Max: 5 Mo
+                        </p>
+                        <input type="file" name="{{ name }}" id="{{ name }}" {% if required %}required{% endif %}
+                               class="mt-1 block w-full text-sm text-gray-500
+                                      file:mr-4 file:py-2 file:px-4
+                                      file:rounded-lg file:border-0
+                                      file:text-sm file:font-semibold
+                                      file:bg-fn-orange/10 file:text-fn-orange
+                                      hover:file:bg-fn-orange/20 cursor-pointer"
+                               accept="{{ accept_formats | replace(' ou ', ',') | lower | replace('pdf', '.pdf') | replace('docx', '.docx') | replace('jpg', '.jpg') | replace('jpeg', '.jpeg') | replace('png', '.png') }}">
+                    </div>
+                {% endmacro %}
+
+
+                {{ document_field('charte_signee', '1. Charte d\'engagement signée', True, 'PDF ou DOCX', candidature.charte_status) }}
+                
+                {{ document_field('cni', '2. Copie de la Carte d\'Identité ou du Passeport', True, 'PDF, JPG ou PNG', candidature.cni_status) }}
+
+                {{ document_field('domicile', '3. Certificat de Domicile ou de Résidence', True, 'PDF ou DOCX', candidature.domicile_status) }}
+                
+                {# Bouton de soumission #}
+                <div class="mt-10 pt-6 border-t border-gray-200">
+                    <button type="submit" 
+                            class="w-full inline-flex justify-center items-center rounded-lg border border-transparent bg-fn-green px-6 py-3 text-xl font-medium text-white shadow-xl hover:bg-fn-green/90 transition duration-150 transform hover:scale-[1.005]">
+                        <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        Soumettre tous les documents et finaliser
+                    </button>
+                    <p class="mt-3 text-sm text-center text-gray-500">
+                        *Tous les champs sont obligatoires. Après soumission, les documents seront vérifiés par l'équipe AIPEN.
+                    </p>
+                </div>
+            </form>
+        </div>
+        
+    {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIPEN FORCE-N | {% block title %}{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='css/lendenumerique.png') }}">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+          theme: {
+            extend: {
+              colors: {
+                'fn-dark': '#1F2937',     
+                'fn-orange': '#D97706',  
+                'fn-green': '#10B981',   
+                'fn-border-light': '#F3F4F6',
+                'fn-blue-sidebar': '#175399', 
+                'fn-blue-dark': '#103964', 
+              },
+              boxShadow: {
+                'sidebar-item': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+              }
+            }
+          }
+        }
+        
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar) {
+                sidebar.classList.toggle('-translate-x-full');
+                const overlay = document.getElementById('sidebar-overlay');
+                if (overlay) overlay.classList.toggle('hidden');
+            }
+        }
+
+        function toggleProfileMenu() {
+            const menu = document.getElementById('profile-dropdown');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', function(event) {
+            const dropdownButton = document.getElementById('profile-menu-button');
+            const dropdownMenu = document.getElementById('profile-dropdown');
+            if (dropdownMenu && dropdownButton && !dropdownButton.contains(event.target) && !dropdownMenu.contains(event.target)) {
+                dropdownMenu.classList.add('hidden');
+            }
+        });
+    </script>
+    
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    {% block head %}{% endblock %}
+</head>
+
+{% set is_authenticated = current_user.is_authenticated if current_user.is_authenticated is defined else false %}
+{% set is_admin_user = (current_user.role in ['Admin', 'SuperAdmin']) if is_authenticated and current_user.role is defined else false %}
+
+<body class="font-sans min-h-screen flex flex-col text-fn-dark antialiased bg-gray-50">
+    
+    {% if is_authenticated %}
+        <header class="bg-white shadow-sm sticky top-0 z-40 border-b border-gray-100">
+            <div class="h-1 bg-gradient-to-r from-fn-orange via-fn-green to-fn-orange"></div>
+            
+            <div class="flex justify-between items-center px-4 py-2 md:px-8">
+                
+                {# Logo Mobile #}
+                <div class="flex items-center lg:hidden">
+                    <button onclick="toggleSidebar()" class="text-fn-dark p-2 mr-2 rounded-lg hover:bg-gray-100">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+                    <img src="https://fode.force-n.sn/fode/assets/img/logo_force_n.png" alt="Logo" class="h-8 w-auto">
+                </div>
+
+                {# Logo Desktop intégré au Header #}
+                <div class="hidden lg:flex items-center space-x-4">
+                    <img src="https://fode.force-n.sn/fode/assets/img/logo_force_n.png" alt="Logo FORCE-N" class="h-10 w-auto">
+                    <div class="h-6 w-px bg-gray-200"></div>
+                    <span class="text-sm font-medium text-gray-500 italic">Plateforme d'Accompagnement AIPEN</span>
+                </div>
+
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <button id="profile-menu-button" onclick="toggleProfileMenu()" 
+                                class="flex items-center space-x-3 p-1.5 rounded-full hover:bg-gray-50 transition border border-transparent hover:border-gray-200 focus:outline-none">
+                            <div class="h-8 w-8 rounded-full bg-fn-blue-sidebar flex items-center justify-center text-white text-xs font-bold">
+                                {{ current_user.prenom[0] if current_user.prenom else 'A' }}{{ current_user.nom[0] if current_user.nom else 'U' }}
+                            </div>
+                            <span class="text-sm font-semibold text-gray-700 hidden sm:inline">{{ current_user.prenom }}</span>
+                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+
+                        <div id="profile-dropdown" class="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-2xl py-2 z-50 hidden border border-gray-100">
+                            <div class="px-4 py-3 border-b border-gray-50">
+                                <p class="text-xs text-gray-500">Connecté en tant que</p>
+                                <p class="text-sm font-bold text-fn-dark truncate">{{ current_user.email }}</p>
+                            </div>
+                            <a href="{{ url_for('main.logout') }}" class="flex items-center px-4 py-3 text-sm text-red-600 hover:bg-red-50 transition">
+                                <svg class="w-4 h-4 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                                Déconnexion
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+    {% endif %}
+
+    <div class="flex flex-grow w-full overflow-hidden">
+        
+        {% if is_authenticated %}
+            <div id="sidebar-overlay" class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm z-40 hidden lg:hidden" onclick="toggleSidebar()"></div>
+            
+            {# Sidebar avec shrink-0 pour éviter qu'elle ne bouge/se compresse #}
+            <aside id="sidebar" class="fixed inset-y-0 left-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out lg:static lg:w-72 w-72 shrink-0 bg-fn-blue-sidebar text-white flex flex-col z-50 shadow-2xl">
+                
+                <div class="p-6">
+                    {# Logo retiré de la sidebar pour éviter le doublon avec le header #}
+
+                    <div class="mb-8 p-4 rounded-xl bg-white/10 border border-white/10 backdrop-blur-md">
+                        <p class="text-[10px] uppercase tracking-widest text-white/50 font-bold mb-1">Rôle Actuel</p>
+                        <p class="text-sm font-bold flex items-center">
+                            <span class="h-2 w-2 rounded-full bg-fn-green mr-2"></span>
+                            {{ 'Administrateur' if is_admin_user else 'Porteur de Projet' }}
+                        </p>
+                    </div>
+
+                    <nav class="space-y-2">
+                        {% macro nav_link(endpoint, label, icon_svg) %}
+                            {% set is_active = request.endpoint == endpoint %}
+                            <a href="{{ url_for(endpoint) }}" 
+                               class="flex items-center px-4 py-3 rounded-xl transition-all duration-200 group
+                               {% if is_active %} bg-fn-orange text-white shadow-sidebar-item font-bold
+                               {% else %} text-white/80 hover:bg-white/10 hover:text-white {% endif %}">
+                                <div class="{% if is_active %} text-white {% else %} text-white/50 group-hover:text-fn-orange {% endif %} transition-colors">
+                                    {{ icon_svg | safe }}
+                                </div>
+                                <span class="ml-3">{{ label }}</span>
+                            </a>
+                        {% endmacro %}
+
+                        {% if is_admin_user %}
+                            <p class="text-[10px] uppercase tracking-widest text-white/40 font-bold px-4 mb-2 mt-6">Pilotage</p>
+                            {{ nav_link('main.aipen_dashboard', 'Appels & Dossiers', '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2m-6 0h.01"></path></svg>') }}
+                            {{ nav_link('main.stats_publiques', 'Statistiques', '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>') }}
+                            
+                            {% if current_user.role == 'SuperAdmin' %}
+                                <p class="text-[10px] uppercase tracking-widest text-white/40 font-bold px-4 mb-2 mt-6">Configuration</p>
+                                {{ nav_link('main.gestion_utilisateurs', 'Équipe & Admins', '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>') }}
+                                {{ nav_link('main.voir_logs', 'Logs Système', '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>') }}
+                            {% endif %}
+                        {% else %}
+                            <p class="text-[10px] uppercase tracking-widest text-white/40 font-bold px-4 mb-2 mt-6">Mon Accompagnement</p>
+                            {{ nav_link('main.ia_companion', 'Assistant IA', '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>') }}
+                        {% endif %}
+                    </nav>
+                </div>
+
+                <div class="mt-auto p-6">
+                    <a href="{{ url_for('main.logout') }}" class="flex items-center justify-center w-full px-4 py-3 bg-white/5 hover:bg-red-500/20 text-white/70 hover:text-white rounded-xl border border-white/10 transition-all group">
+                        <svg class="w-5 h-5 mr-3 group-hover:scale-110 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                        <span class="font-bold text-sm">Quitter la session</span>
+                    </a>
+                </div>
+            </aside>
+        {% endif %}
+
+        <main class="flex-grow overflow-y-auto bg-gray-50 flex flex-col">
+            <div class="p-4 md:p-8 flex-grow">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="max-w-4xl mx-auto space-y-3 mb-8">
+                        {% for category, message in messages %}
+                            <div class="flex items-center p-4 rounded-xl border shadow-sm animate-fade-in
+                                {% if category == 'success' %} bg-emerald-50 text-emerald-800 border-emerald-100
+                                {% elif category == 'error' %} bg-rose-50 text-rose-800 border-rose-100
+                                {% else %} bg-amber-50 text-amber-800 border-amber-100 {% endif %}">
+                                <div class="flex-grow font-medium text-sm">{{ message }}</div>
+                                <button onclick="this.parentElement.remove()" class="ml-4 text-current opacity-50 hover:opacity-100">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"></path></svg>
+                                </button>
+                            </div>
+                        {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </div>
+
+            <footer class="bg-white border-t border-gray-100 py-4 px-8 text-center text-xs text-gray-400 font-medium">
+                &copy; {{ current_year | default(2026) }} AIPEN FORCE-N | Direction de l'Innovation UNCHK
+            </footer>
+        </main>
+    </div>
+
+    {# MODALE DE SUPPRESSION #}
+    <div id="delete-modal" class="fixed inset-0 bg-gray-900/60 backdrop-blur-sm hidden z-[100] flex items-center justify-center p-4" onclick="closeDeleteModal()">
+        <div class="bg-white rounded-2xl overflow-hidden shadow-2xl max-w-md w-full animate-scale-up" onclick="event.stopPropagation()">
+            <div class="h-2 bg-red-500"></div>
+            <div class="p-6">
+                <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center text-red-600 mb-4 mx-auto">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                </div>
+                <h3 id="modal-title" class="text-xl font-bold text-gray-900 text-center mb-2"></h3>
+                <p id="modal-body-text" class="text-gray-600 text-center text-sm mb-6 px-4"></p>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button type="button" onclick="closeDeleteModal()" class="flex-1 px-4 py-2.5 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 transition">Annuler</button>
+                    <form id="delete-form" method="POST" action="" class="flex-1">
+                        <button type="submit" class="w-full px-4 py-2.5 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 shadow-lg shadow-red-200 transition">Supprimer</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function openDeleteModal(appelId, appelTitre) {
+            document.getElementById('modal-title').textContent = "Confirmation de suppression";
+            document.getElementById('modal-body-text').innerHTML = `Voulez-vous vraiment supprimer l'appel <strong>"${appelTitre}"</strong> ? <br><br>Cette action supprimera également tous les dossiers liés.`;
+            document.getElementById('delete-form').action = `/aipen/appels/supprimer/${appelId}`; 
+            document.getElementById('delete-modal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('delete-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

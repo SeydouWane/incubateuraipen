@@ -1,0 +1,388 @@
+{% extends "base.html" %}
+
+{% block title %}Sélection - {{ appel.titre }}{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <style>
+        .fn-dark { color: #175399; }
+        .text-fn-orange { color: #D97706; }
+        .bg-fn-orange\/10 { background-color: rgba(217, 119, 6, 0.1); }
+        .text-fn-green { color: #10B981; }
+        .bg-fn-green\/20 { background-color: rgba(16, 185, 129, 0.2); }
+        .text-fn-red { color: #EF4444; }
+        
+        /* Style pour les boutons de pagination actifs */
+        .pagination-active {
+            z-index: 10;
+            background-color: #D97706; /* fn-orange */
+            border-color: #D97706;
+            color: white;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="p-4 sm:p-6 lg:p-8">
+    
+    <header class="sm:flex sm:items-center sm:justify-between flex-wrap">
+        <div class="sm:flex-auto mb-6 sm:mb-0">
+            <h1 class="text-3xl font-extrabold text-fn-dark" id="page-title">
+                Sélection FORCE-N : <span class="text-fn-orange">{{ appel.titre }}</span>
+            </h1>
+            <p class="mt-2 text-sm text-gray-700">
+                Liste des projets actuellement Présélectionnés. Total: 
+                <span class="font-bold text-fn-green">{{ pagination_obj.total }}</span>
+            </p>
+        </div>
+        
+        <div class="flex flex-shrink-0 space-x-3">
+            {% if pagination_obj.total > 0 %}
+            <form action="{{ url_for('main.envoyer_mail_selection_masse', appel_id=appel.id) }}" 
+                  method="POST"
+                  onsubmit="return confirm('Confirmez-vous l\'envoi de l\'email de notification et de la Charte à TOUS les {{ pagination_obj.total }} porteurs de projets sélectionnés ?')"
+                  aria-label="Notifier toutes les candidatures sélectionnées">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"> 
+                <button type="submit" 
+                        class="inline-flex items-center rounded-md bg-fn-orange px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-fn-orange/90 transition duration-150">
+                    <svg class="w-4 h-4 inline mr-2" fill="currentColor" viewBox="0 0 20 20"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0018 4H2a2 2 0 00-.003 1.884z"></path><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h14a2 2 0 002-2V8.118z"></path></svg>
+                    Notifier et Demander les Documents (Tous)
+                </button>
+            </form>
+            {% endif %}
+
+            <a href="{{ url_for('main.voir_candidatures_appel', appel_id=appel.id) }}" 
+               class="inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm hover:bg-gray-50 transition duration-150"
+               aria-label="Retourner à la liste complète des candidatures">
+                <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                Retour aux candidatures
+            </a>
+        </div>
+    </header>
+    
+    {# BLOC DE FILTRES AJOUTÉ ET MODIFIÉ #}
+    {% set current_doc_filter = request.args.get('statut_docs', 'all') %}
+    {% set current_mail_filter = request.args.get('statut_mail', 'all') %}
+    {% set current_email_search = request.args.get('email_search', '') %}
+    {% set current_page = pagination_obj.page %}
+
+    <div class="mt-6 p-4 bg-white shadow-lg rounded-lg border border-gray-100">
+        <form method="GET" action="{{ url_for('main.projets_selectionnes', appel_id=appel.id) }}" class="flex items-center space-x-6">
+            
+            {# Champ de recherche par email #}
+            <div class="flex items-center space-x-2">
+                <label for="email_search" class="text-sm font-semibold text-fn-dark">Recherche Email:</label>
+                <div class="relative">
+                    <input type="search" id="email_search" name="email_search" 
+                           value="{{ current_email_search }}"
+                           placeholder="Ex: khadidiatou@unchk.edu.sn"
+                           onchange="this.form.submit()"
+                           class="block w-64 rounded-md border-gray-300 shadow-sm py-2 pl-3 pr-10 text-base focus:border-fn-orange focus:ring-fn-orange sm:text-sm">
+                    <button type="submit" class="absolute inset-y-0 right-0 flex items-center pr-3">
+                        <svg class="h-5 w-5 text-gray-400 hover:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                    </button>
+                </div>
+                {# Champs cachés pour conserver les autres filtres (la pagination est gérée par le `page` paramètre) #}
+                <input type="hidden" name="statut_docs" value="{{ current_doc_filter }}">
+                <input type="hidden" name="statut_mail" value="{{ current_mail_filter }}">
+            </div>
+
+            {# Filtre Statut Documents #}
+            <div class="flex items-center space-x-4 border-l border-gray-200 pl-6">
+                <label for="statut_docs" class="text-sm font-semibold text-fn-dark">Filtrer documents:</label>
+                
+                <select id="statut_docs" name="statut_docs" 
+                        onchange="this.form.submit()"
+                        class="block w-auto rounded-md border-gray-300 shadow-sm py-2 pl-3 pr-10 text-base focus:border-fn-orange focus:ring-fn-orange sm:text-sm">
+                    
+                    {% set doc_status_options = {
+                        'all': 'Tous les statuts de document',
+                        'En attente': 'En attente de soumission',
+                        'Notifié': 'Notifié (En attente)',
+                        'Soumis (Vérification)': 'Soumis (Vérification)',
+                        'Rejeté': 'Rejeté (Nécessite Re-soumission)',
+                        'Complet': 'Complet (Validé)'
+                    } %}
+                    
+                    {% for key, label in doc_status_options.items() %}
+                        <option value="{{ key }}" {% if current_doc_filter == key %}selected{% endif %}>
+                            {{ label }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            {% if current_doc_filter != 'all' or current_mail_filter != 'all' or current_email_search %}
+                <a href="{{ url_for('main.projets_selectionnes', appel_id=appel.id) }}" 
+                   class="inline-flex items-center rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-100 transition duration-150">
+                    Réinitialiser les filtres
+                </a>
+            {% endif %}
+        </form>
+    </div>
+    {# FIN DU BLOC DE FILTRES #}
+    
+    <div class="mt-8 flow-root">
+        <div class="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+            <div class="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
+                <div class="overflow-hidden shadow-2xl ring-1 ring-gray-200 sm:rounded-lg">
+                    <table class="min-w-full divide-y divide-gray-200" aria-labelledby="page-title">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th scope="col" class="py-3.5 pl-4 pr-3 text-left text-sm font-extrabold text-fn-dark sm:pl-6">CANDIDAT / PROJET</th>
+                                <th scope="col" class="px-3 py-3.5 text-left text-sm font-extrabold text-fn-dark">SCORE IA</th>
+                                <th scope="col" class="px-3 py-3.5 text-left text-sm font-extrabold text-fn-dark">DOCUMENTS (STATUT & ACTIONS)</th>
+                                <th scope="col" class="relative py-3.5 pl-3 pr-4 sm:pr-6 text-right">
+                                    ACTIONS
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 bg-white">
+                            {% for candidature in pagination_obj.items %}
+                            <tr class="hover:bg-gray-50 transition duration-100">
+                                <td class="whitespace-nowrap py-4 pl-4 pr-3 text-sm sm:pl-6">
+                                    <div class="font-medium text-fn-dark">
+                                        {{ candidature.candidat.prenom }} {{ candidature.candidat.nom }}
+                                    </div>
+                                    <div class="text-gray-500">{{ candidature.candidat.email }}</div>
+                                </td>
+                                
+                                <td class="whitespace-nowrap px-3 py-4 text-sm font-extrabold text-indigo-700">
+                                    {{ candidature.score_ia | default('N/A', true) }}%
+                                </td>
+                                
+                                <td class="whitespace-nowrap px-3 py-4 text-sm font-medium">
+                                    {% set statut = candidature.statut_documents or 'En attente' %}
+                                    
+                                    <div class="mb-2">
+                                        {% if statut == 'Complet' %}
+                                            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-fn-green/20 text-fn-green">
+                                                <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                                Complet
+                                            </span>
+                                        {% elif statut in ['En attente', 'Notifié'] %}
+                                            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-gray-200 text-gray-800">
+                                                <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v5a1 1 0 00.707.957L14 13.5a1 1 0 00-1-1.732l-3-1.5V5z" clip-rule="evenodd"></path></svg>
+                                                En attente
+                                            </span>
+                                        {% elif statut == 'Rejeté' %}
+                                             <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-fn-red/10 text-fn-red">
+                                                <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                                                Rejeté
+                                            </span>
+                                        {% else %}
+                                            <span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-bold bg-fn-orange/10 text-fn-orange">
+                                                {{ statut }}
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    {% if candidature.fichier_charte_signee or candidature.fichier_cni or candidature.fichier_domicile %}
+                                        
+                                        <div class="text-xs text-gray-700 font-semibold mt-3 mb-1 flex items-center">
+                                            <svg class="w-3.5 h-3.5 mr-1.5 text-gray-500" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 002 2v1a2 2 0 01-2 2h-1a2 2 0 00-2 2v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 00-2-2v-1a2 2 0 012-2V6z"></path></svg>
+                                            Télécharger:
+                                        </div>
+                                        <div class="flex items-center space-x-3 text-xs flex-wrap">
+                                            {% set download_base_url = url_for('main.download_document', filename='PLACEHOLDER') %}
+                                            
+                                            {% if candidature.fichier_charte_signee %}
+                                            <a href="{{ download_base_url.replace('PLACEHOLDER', candidature.fichier_charte_signee) }}" target="_blank" 
+                                               class="font-medium text-fn-dark hover:text-blue-600 transition duration-150 flex items-center">
+                                                <svg class="w-3.5 h-3.5 mr-1 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.69C17.176 19.29 21 14.59 21 9c0-1.03-.178-2.012-.494-2.944z"></path></svg>
+                                                Charte
+                                            </a>
+                                            {% endif %}
+                                            
+                                            {% if candidature.fichier_cni %}
+                                            <a href="{{ download_base_url.replace('PLACEHOLDER', candidature.fichier_cni) }}" target="_blank" 
+                                               class="font-medium text-fn-dark hover:text-blue-600 transition duration-150 flex items-center">
+                                                <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v4m-5 4h.01M19 18h.01M3 21h18a2 2 0 002-2V5a2 2 0 00-2-2H3a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                                                CNI
+                                            </a>
+                                            {% endif %}
+                                            
+                                            {% if candidature.fichier_domicile %}
+                                            <a href="{{ download_base_url.replace('PLACEHOLDER', candidature.fichier_domicile) }}" target="_blank" 
+                                               class="font-medium text-fn-dark hover:text-blue-600 transition duration-150 flex items-center">
+                                                <svg class="w-3.5 h-3.5 mr-1 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                                Domicile
+                                            </a>
+                                            {% endif %}
+                                        </div>
+
+                                        {% if statut in ['Soumis (Vérification)', 'Notifié'] %}
+                                        <div class="mt-3 pt-3 border-t border-gray-100 space-x-3">
+                                            <form action="{{ url_for('main.valider_documents', candidature_id=candidature.id) }}" method="POST" class="inline-block" aria-label="Valider les documents">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"> 
+                                                <button type="submit" class="text-fn-green hover:text-green-700 font-bold text-xs flex items-center transition duration-150">
+                                                    <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path></svg>
+                                                    Valider
+                                                </button>
+                                            </form>
+                                            <form action="{{ url_for('main.rejeter_documents', candidature_id=candidature.id) }}" method="POST" class="inline-block" aria-label="Rejeter les documents">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"> 
+                                                <button type="submit" class="text-fn-red hover:text-red-700 font-bold text-xs flex items-center transition duration-150">
+                                                    <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                                                    Rejeter
+                                                </button>
+                                            </form>
+                                        </div>
+                                        {% endif %}
+
+                                    {% elif statut == 'En cours de vérification' %}
+                                        <div class="text-xs text-fn-orange font-semibold mt-1">
+                                            <svg class="w-3.5 h-3.5 inline mr-1 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 0016 4.582m0 14.836a8.001 8.001 0 003.582-3.582M20 12h.01"></path></svg>
+                                            Vérification en cours...
+                                        </div>
+                                    {% else %}
+                                         <div class="text-xs text-gray-500 mt-1">Aucune soumission reçue.</div>
+                                    {% endif %}
+                                </td>
+                                
+                                <td class="relative whitespace-nowrap py-4 pl-3 pr-4 text-right text-sm font-medium sm:pr-6 space-y-2 flex flex-col items-end">
+                                    
+                                    {% if candidature.date_email_selection %}
+                                        <span class="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800">
+                                            Email envoyé
+                                        </span>
+                                    {% else %}
+                                        {% endif %}
+
+                                    <a href="{{ url_for('main.detail_candidature', candidature_id=candidature.id) }}" 
+                                       class="text-fn-orange hover:text-fn-dark font-semibold transition duration-150 flex items-center justify-end"
+                                       aria-label="Voir le dossier de {{ candidature.candidat.nom }}">
+                                        Voir le dossier
+                                        <svg class="w-4 h-4 inline ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                    </a>
+
+                                    <form action="{{ url_for('main.envoyer_mail_selection_individuel', candidature_id=candidature.id) }}" 
+                                          method="POST" 
+                                          class="inline-block"
+                                          onsubmit="return confirm('Confirmez-vous l\'envoi de l\'email de notification à {{ candidature.candidat.prenom }} ?')"
+                                          aria-label="Notifier individuellement {{ candidature.candidat.nom }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"> 
+                                        <button type="submit" 
+                                                class="text-blue-600 hover:text-blue-800 font-semibold transition duration-150 flex items-center justify-end">
+                                            Notifier (Indiv.)
+                                            <svg class="w-4 h-4 inline ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                                        </button>
+                                    </form>
+                                    
+                                    
+                                    <form action="{{ url_for('main.retirer_selection', candidature_id=candidature.id, appel_id=appel.id) }}" 
+                                          method="POST" 
+                                          class="inline-block"
+                                          onsubmit="return confirm('Êtes-vous sûr de vouloir retirer ce projet de la sélection ? Le statut sera mis à jour à « Nouveau ».')"
+                                          aria-label="Retirer {{ candidature.candidat.nom }} de la sélection">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"> 
+                                        <button type="submit" 
+                                                class="text-fn-red hover:text-red-800 font-semibold transition duration-150 flex items-center justify-end">
+                                            Retirer
+                                            <svg class="w-4 h-4 inline ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-8 text-lg text-gray-500 bg-gray-50">
+                                    <svg class="w-12 h-12 mx-auto mb-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                    <span class="font-semibold">Aucun projet ne correspond aux critères de sélection ou de filtre.</span>
+                                    <p class="text-sm mt-1">
+                                        Vérifiez les filtres de statut ou utilisez l'option de classement IA sur la page principale des candidatures 
+                                        (<a href="{{ url_for('main.voir_candidatures_appel', appel_id=appel.id) }}" class="text-blue-600 hover:underline">Retour aux candidatures</a>) pour présélectionner des projets.
+                                    </p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {# --- BLOC DE PAGINATION (Ajouté) --- #}
+    {% if pagination_obj and pagination_obj.pages > 1 %}
+    <div class="mt-8 flex items-center justify-between border-t border-gray-200 bg-white px-4 py-3 sm:px-6">
+        <div class="flex flex-1 justify-between sm:hidden">
+            {% if pagination_obj.has_prev %}
+            <a href="{{ url_for('main.projets_selectionnes', appel_id=appel.id, page=pagination_obj.prev_num, statut_docs=current_doc_filter, email_search=current_email_search) }}" 
+               class="relative inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                Précédent
+            </a>
+            {% else %}
+            <span class="relative inline-flex items-center rounded-md border border-gray-300 bg-gray-100 px-4 py-2 text-sm font-medium text-gray-400">
+                Précédent
+            </span>
+            {% endif %}
+            
+            {% if pagination_obj.has_next %}
+            <a href="{{ url_for('main.projets_selectionnes', appel_id=appel.id, page=pagination_obj.next_num, statut_docs=current_doc_filter, email_search=current_email_search) }}" 
+               class="relative inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 ml-3">
+                Suivant
+            </a>
+            {% else %}
+            <span class="relative inline-flex items-center rounded-md border border-gray-300 bg-gray-100 px-4 py-2 text-sm font-medium text-gray-400 ml-3">
+                Suivant
+            </span>
+            {% endif %}
+        </div>
+        
+        <div class="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
+            <div>
+                <p class="text-sm text-gray-700">
+                    Affichage des résultats
+                    <span class="font-medium">{{ pagination_obj.page * pagination_obj.per_page - pagination_obj.per_page + 1 }}</span>
+                    à
+                    <span class="font-medium">{{ (pagination_obj.page - 1) * pagination_obj.per_page + pagination_obj.items|length }}</span>
+                    sur
+                    <span class="font-medium">{{ pagination_obj.total }}</span>
+                    projets.
+                </p>
+            </div>
+            <div>
+                <nav class="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
+                    
+                    {# Lien Précédent #}
+                    {% if pagination_obj.has_prev %}
+                    <a href="{{ url_for('main.projets_selectionnes', appel_id=appel.id, page=pagination_obj.prev_num, statut_docs=current_doc_filter, email_search=current_email_search) }}" class="relative inline-flex items-center rounded-l-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0">
+                        <span class="sr-only">Précédent</span>
+                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.832 10l3.938 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd" /></svg>
+                    </a>
+                    {% endif %}
+                    
+                    {# Liens pour chaque Page #}
+                    {% for page_num in pagination_obj.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                        {% if page_num %}
+                            {% if page_num == pagination_obj.page %}
+                            <span aria-current="page" class="relative z-10 inline-flex items-center px-4 py-2 text-sm font-semibold pagination-active focus:z-20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fn-orange">
+                                {{ page_num }}
+                            </span>
+                            {% else %}
+                            <a href="{{ url_for('main.projets_selectionnes', appel_id=appel.id, page=page_num, statut_docs=current_doc_filter, email_search=current_email_search) }}" class="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0">
+                                {{ page_num }}
+                            </a>
+                            {% endif %}
+                        {% else %}
+                            <span class="relative inline-flex items-center px-4 py-2 text-sm font-semibold text-gray-700 ring-1 ring-inset ring-gray-300 focus:outline-offset-0">...</span>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {# Lien Suivant #}
+                    {% if pagination_obj.has_next %}
+                    <a href="{{ url_for('main.projets_selectionnes', appel_id=appel.id, page=pagination_obj.next_num, statut_docs=current_doc_filter, email_search=current_email_search) }}" class="relative inline-flex items-center rounded-r-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0">
+                        <span class="sr-only">Suivant</span>
+                        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd" /></svg>
+                    </a>
+                    {% endif %}
+                    
+                </nav>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {# --- FIN DU BLOC DE PAGINATION --- #}
+</div>
+{% endblock %}

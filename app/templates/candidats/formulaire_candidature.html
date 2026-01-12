@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidature | {{ appel.titre }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script> 
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='css/lendenumerique.png') }}">
+    <script>
+        tailwind.config = {
+          theme: {
+            extend: {
+              colors: {
+                'fn-dark': '#1F2937',    
+                'fn-orange': '#D97706',   
+                'fn-green': '#10B981',    
+                'fn-red-closed': '#EF4444', 
+              }
+            }
+          }
+        }
+    </script>
+
+    <style>
+        .form-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #d1d5db; 
+            border-radius: 0.5rem;
+            outline: none;
+            transition: border-color 150ms ease-in-out, box-shadow 150ms ease-in-out;
+            font-size: 1rem;
+            appearance: none;
+        }
+
+        .form-input:focus {
+            border-color: var(--fn-orange, #D97706); 
+            box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.4); 
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: #1f2937; 
+            margin-bottom: 0.5rem;
+        }
+
+        .form-file-input {
+            display: block;
+            width: 100%;
+            font-size: 1rem;
+            color: #4b5563;
+            cursor: pointer;
+            padding: 0.5rem 0;
+        }
+        
+        .form-file-input::file-selector-button {
+            margin-right: 1rem;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            border: 0;
+            font-size: 0.875rem;
+            font-weight: 600;
+            background-color: #fef3c7; 
+            color: var(--fn-orange, #D97706); 
+            transition: background-color 150ms ease-in-out;
+        }
+        
+        .form-file-input:hover::file-selector-button {
+            background-color: #fcd34d; 
+        }
+
+        .form-checkbox, .form-radio {
+            height: 1.25rem;
+            width: 1.25rem;
+            color: var(--fn-orange, #D97706); 
+            border-color: #9ca3af; 
+        }
+
+        .hero-background {
+            background-image: url('{{ url_for("static", filename="css/force-n--mob.jpg") }}');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        
+        .hero-overlay {
+            background-color: rgba(255, 255, 255, 0.85); 
+        }
+        
+        .form-closed-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.7);
+            z-index: 10;
+            border-radius: 0.5rem;
+        }
+        
+        fieldset {
+            position: relative;
+        }
+        
+        .select-wrapper {
+            position: relative;
+        }
+
+        .select-wrapper:after {
+            content: '▼';
+            position: absolute;
+            top: 50%;
+            right: 1rem;
+            transform: translateY(-50%);
+            pointer-events: none;
+            color: #9ca3af;
+            font-size: 0.75rem;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    
+    <div class="hero-background w-full h-80 flex items-center justify-center">
+        <div class="hero-overlay w-full h-full flex items-center justify-center p-4">
+            <div class="text-center max-w-xl">
+                <img src="{{ url_for('static', filename='css/download.png') }}" alt="Logo FORCE-N" class="mx-auto h-20 sm:h-28 mb-4">
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-fn-dark mb-4 leading-snug">
+                    Accompagnement à l'entrepreneuriat numérique
+                </h2>
+                <p class="text-lg text-gray-700 font-medium">
+                    Propulsez votre idée !
+                </p>
+                <p class="text-sm text-gray-600 mt-2">
+                    Bénéficiez d'un accompagnement personnalisé, d'outils numériques innovants et d'un réseau d'experts pour transformer vos idées en projets à fort impact.
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="max-w-5xl mx-auto my-12 px-4 sm:px-0 -mt-12 z-10 relative" id="candidature-container">
+        <div class="bg-white p-6 sm:p-10 rounded-2xl shadow-3xl border border-fn-orange/30">
+            
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-fn-dark mb-2 border-b-4 border-fn-orange pb-3 inline-block">
+                Candidature : <span class="text-fn-orange">{{ appel.titre }}</span>
+            </h1>
+            
+            {% if is_closed %}
+                <div class="mt-6 p-6 sm:p-8 bg-fn-red-closed/10 border-4 border-fn-red-closed rounded-xl mb-8 shadow-lg text-center">
+                    <p class="text-lg font-medium text-gray-800 mt-1">
+                        Malheureusement, la date de clôture, fixée au **{{ appel.date_fin | strftime('%d/%m/%Y') }}**, est dépassée. Ce formulaire n'accepte plus de nouvelles soumissions.
+                    </p>
+                </div>
+            {% else %}
+                <p class="text-md sm:text-lg text-gray-600 mb-8 pt-2">
+                    Veuillez remplir toutes les sections pour postuler. Les champs marqués d'un <span class="text-red-500 font-bold">*</span> sont **obligatoires**.
+                </p>
+            {% endif %}
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="space-y-3 mb-6">
+                        {% for category, message in messages %}
+                            <div class="p-4 rounded-lg text-sm font-medium 
+                                {% if category == 'success' %} bg-fn-green/10 text-fn-green border border-fn-green
+                                {% elif category == 'error' %} bg-red-100 text-red-700 border border-red-500
+                                {% elif category == 'warning' %} bg-yellow-100 text-yellow-700 border border-yellow-500
+                                {% else %} bg-blue-100 text-blue-700 border border-blue-500
+                                {% endif %}" role="alert">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" 
+                  id="candidature-form" 
+                  action="{{ url_for('main.candidature_form', lien_id=appel.lien_candidature.split('/')[-1]) }}" 
+                  enctype="multipart/form-data" 
+                  class="space-y-10">
+
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                {% if is_closed %}
+                    <div class="form-closed-overlay absolute inset-0 rounded-2xl cursor-not-allowed"></div> 
+                {% endif %}
+
+                <fieldset class="p-5 sm:p-8 border-2 border-gray-200 rounded-xl bg-white transition duration-300 hover:border-fn-orange shadow-md">
+                    <legend class="px-3 text-2xl font-bold text-gray-800 bg-white ml-[-1rem] sm:ml-0">
+                        <span class="text-fn-orange mr-2">1.</span> Coordonnées et Profil
+                    </legend>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                        
+                        <div>
+                            <label for="prenom" class="form-label">Prénom*</label>
+                            <input type="text" id="prenom" name="prenom" required class="form-input" placeholder="Votre prénom" value="{{ request.form.prenom }}" {% if is_closed %}disabled{% endif %}>
+                        </div>
+                        <div>
+                            <label for="nom" class="form-label">Nom*</label>
+                            <input type="text" id="nom" name="nom" required class="form-input" placeholder="Votre nom" value="{{ request.form.nom }}" {% if is_closed %}disabled{% endif %}>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label for="email" class="form-label">Email* <span id="eligibility-warning" class="text-fn-red-closed text-xs font-normal hidden">(Non éligible : Ce compte fait partie du programme FORCE-N.)</span></label>
+                            <input type="email" id="email" name="email" required class="form-input" placeholder="forcen@unchk.edu.sn" value="{{ request.form.email }}" {% if is_closed %}disabled{% endif %}>
+                        </div>
+                        
+                        <div class="md:col-span-2 flex space-x-4">
+                            <div class="w-1/3 sm:w-1/4">
+                                <label for="indicatif_tel" class="form-label">Indicatif*</label>
+                                <div class="select-wrapper">
+                                    <select id="indicatif_tel" name="indicatif_tel" required class="form-input" {% if is_closed %}disabled{% endif %}>
+                                        <option value="+221" {% if request.form.indicatif_tel == '+221' or not request.form.indicatif_tel %}selected{% endif %}>+221 (Sénégal)</option>
+                                        <option value="+223" {% if request.form.indicatif_tel == '+223' %}selected{% endif %}>+223 (Mali)</option>
+                                        <option value="+33" {% if request.form.indicatif_tel == '+33' %}selected{% endif %}>+33 (France)</option>
+                                        <option value="+1" {% if request.form.indicatif_tel == '+1' %}selected{% endif %}>+1 (US/Canada)</option>
+                                        <option value="Autre" {% if request.form.indicatif_tel == 'Autre' %}selected{% endif %}>Autre</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="w-2/3 sm:w-3/4">
+                                <label for="telephone" class="form-label">Numéro de Téléphone*</label>
+                                <input type="tel" id="telephone" name="telephone" required class="form-input" placeholder="Ex: 77 123 45 67" value="{{ request.form.telephone }}" {% if is_closed %}disabled{% endif %}>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="genre" class="form-label">Genre*</label>
+                            <div class="select-wrapper">
+                                <select id="genre" name="genre" required class="form-input" {% if is_closed %}disabled{% endif %}>
+                                    <option value="" disabled {% if not request.form.genre %}selected{% endif %}>Sélectionnez votre genre...</option>
+                                    <option value="Homme" {% if request.form.genre == 'Homme' %}selected{% endif %}>Homme</option>
+                                    <option value="Femme" {% if request.form.genre == 'Femme' %}selected{% endif %}>Femme</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="date_naissance" class="form-label">Date de Naissance* <span id="age-warning" class="text-fn-red-closed text-xs font-normal hidden">(Âge > 36 ans. Non éligible.)</span></label>
+                            <input type="date" id="date_naissance" name="date_naissance" required class="form-input" value="{{ request.form.date_naissance }}" {% if is_closed %}disabled{% endif %}>
+                        </div>
+
+                        {# REGION DE RÉSIDENCE (Liste déroulante) #}
+                        <div>
+                            <label for="region" class="form-label">Région de Résidence*</label>
+                            <div class="select-wrapper">
+                                <select id="region" name="region" required class="form-input" {% if is_closed %}disabled{% endif %}>
+                                    <option value="" disabled {% if not request.form.region %}selected{% endif %}>Sélectionnez votre région...</option>
+                                    <option value="Dakar" {% if request.form.region == 'Dakar' %}selected{% endif %}>Dakar</option>
+                                    <option value="Diourbel" {% if request.form.region == 'Diourbel' %}selected{% endif %}>Diourbel</option>
+                                    <option value="Fatick" {% if request.form.region == 'Fatick' %}selected{% endif %}>Fatick</option>
+                                    <option value="Kaffrine" {% if request.form.region == 'Kaffrine' %}selected{% endif %}>Kaffrine</option>
+                                    <option value="Kaolack" {% if request.form.region == 'Kaolack' %}selected{% endif %}>Kaolack</option>
+                                    <option value="Kédougou" {% if request.form.region == 'Kédougou' %}selected{% endif %}>Kédougou</option>
+                                    <option value="Kolda" {% if request.form.region == 'Kolda' %}selected{% endif %}>Kolda</option>
+                                    <option value="Louga" {% if request.form.region == 'Louga' %}selected{% endif %}>Louga</option>
+                                    <option value="Matam" {% if request.form.region == 'Matam' %}selected{% endif %}>Matam</option>
+                                    <option value="Saint-Louis" {% if request.form.region == 'Saint-Louis' %}selected{% endif %}>Saint-Louis</option>
+                                    <option value="Sédhiou" {% if request.form.region == 'Sédhiou' %}selected{% endif %}>Sédhiou</option>
+                                    <option value="Tambacounda" {% if request.form.region == 'Tambacounda' %}selected{% endif %}>Tambacounda</option>
+                                    <option value="Thiès" {% if request.form.region == 'Thiès' %}selected{% endif %}>Thiès</option>
+                                    <option value="Ziguinchor" {% if request.form.region == 'Ziguinchor' %}selected{% endif %}>Ziguinchor</option>
+                                    <option value="Hors Sénégal (Pays à préciser)" {% if request.form.region == 'Hors Sénégal (Pays à préciser)' %}selected{% endif %}>Hors Sénégal (Pays à préciser)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="pays_hors_senegal_div" {% if request.form.region != 'Hors Sénégal (Pays à préciser)' %}class="hidden"{% endif %}>
+                            <label for="pays_hors_senegal" class="form-label">Pays (si Hors Sénégal)*</label>
+                            <input type="text" id="pays_hors_senegal" name="pays_hors_senegal" class="form-input" placeholder="Ex: France, Mali, etc." value="{{ request.form.pays_hors_senegal }}" {% if is_closed %}disabled{% endif %}>
+                        </div>
+                        
+                        {# Département/Ville (Reste un input libre) #}
+                        <div>
+                            <label for="departement" class="form-label">Département/Ville de Résidence*</label>
+                            <input type="text" id="departement" name="departement" required class="form-input" placeholder="Ex: Pikine ou Paris" value="{{ request.form.departement }}" {% if is_closed %}disabled{% endif %}>
+                        </div>
+
+                        {# NIVEAU D'ÉTUDES (Liste déroulante) #}
+                        <div>
+                            <label for="niveau_etudes" class="form-label">Niveau d'Études*</label>
+                            <div class="select-wrapper">
+                                <select id="niveau_etudes" name="niveau_etudes" required class="form-input" {% if is_closed %}disabled{% endif %}>
+                                    <option value="" disabled {% if not request.form.niveau_etudes %}selected{% endif %}>Sélectionnez votre niveau...</option>
+                                    <option value="Bac" {% if request.form.niveau_etudes == 'Bac' %}selected{% endif %}>Bac</option>
+                                    <option value="Licence" {% if request.form.niveau_etudes == 'Licence' %}selected{% endif %}>Licence</option>
+                                    <option value="Master" {% if request.form.niveau_etudes == 'Master' %}selected{% endif %}>Master</option>
+                                    <option value="Doctorant/Docteur" {% if request.form.niveau_etudes == 'Doctorant/Docteur' %}selected{% endif %}>Doctorant / Docteur</option>
+                                    <option value="Autre à préciser" {% if request.form.niveau_etudes == 'Autre à préciser' %}selected{% endif %}>Autre à préciser</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="niveau_etudes_autre_div" {% if request.form.niveau_etudes != 'Autre à préciser' %}class="hidden"{% endif %}>
+                            <label for="niveau_etudes_autre" class="form-label">Précisez le Niveau d'Études*</label>
+                            <input type="text" id="niveau_etudes_autre" name="niveau_etudes_autre" class="form-input" placeholder="Ex: BTS, DESS..." value="{{ request.form.niveau_etudes_autre }}" {% if is_closed %}disabled{% endif %}>
+                        </div>
+                        
+                        <div>
+                            <label for="specialite" class="form-label">Spécialité/Domaine d'étude (Optionnel)</label>
+                            <input type="text" id="specialite" name="specialite" class="form-input" placeholder="Ex: Ingénierie Logicielle" value="{{ request.form.specialite }}" {% if is_closed %}disabled{% endif %}>
+                        </div>
+
+                        {# SITUATION PROFESSIONNELLE (Liste déroulante) #}
+                        <div class="md:col-span-2">
+                            <label for="situation_pro" class="form-label">Situation Professionnelle*</label>
+                            <div class="select-wrapper">
+                                <select id="situation_pro" name="situation_pro" required class="form-input" {% if is_closed %}disabled{% endif %}>
+                                    <option value="" disabled {% if not request.form.situation_pro %}selected{% endif %}>Sélectionnez votre situation...</option>
+                                    <option value="Étudiant" {% if request.form.situation_pro == 'Étudiant' %}selected{% endif %}>Étudiant</option>
+                                    <option value="Entrepreneur" {% if request.form.situation_pro == 'Entrepreneur' %}selected{% endif %}>Entrepreneur (actif)</option>
+                                    <option value="Salarié" {% if request.form.situation_pro == 'Salarié' %}selected{% endif %}>Salarié / Fonctionnaire</option>
+                                    <option value="Sans emploi" {% if request.form.situation_pro == 'Sans emploi' %}selected{% endif %}>Sans emploi (à la recherche)</option>
+                                    <option value="Autre à préciser" {% if request.form.situation_pro == 'Autre à préciser' %}selected{% endif %}>Autre à préciser</option>
+                                </select>
+                            </div>
+                        </div>
+                         <div class="md:col-span-2 hidden" id="situation_pro_autre_div">
+                            <label for="situation_pro_autre" class="form-label">Précisez la Situation Professionnelle*</label>
+                            <input type="text" id="situation_pro_autre" name="situation_pro_autre" class="form-input" placeholder="Ex: Profession libérale, Retraité..." value="{{ request.form.situation_pro_autre }}" {% if is_closed %}disabled{% endif %}>
+                        </div>
+                    </div>
+                </fieldset>
+                
+                <fieldset class="p-5 sm:p-8 border-2 border-gray-200 rounded-xl bg-white transition duration-300 hover:border-fn-orange shadow-md">
+                    <legend class="px-3 text-2xl font-bold text-gray-800 bg-white ml-[-1rem] sm:ml-0">
+                        <span class="text-fn-orange mr-2">2.</span> Détails du Projet
+                    </legend>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                        
+                        {# SECTEUR D'ACTIVITÉ (Liste déroulante) #}
+                        <div class="md:col-span-2">
+                            <label for="secteur_activite" class="form-label">Secteur d'Activité*</label>
+                            <div class="select-wrapper">
+                                <select id="secteur_activite" name="secteur_activite" required class="form-input" {% if is_closed %}disabled{% endif %}>
+                                    <option value="" disabled {% if not request.form.secteur_activite %}selected{% endif %}>Sélectionnez le secteur de votre projet...</option>
+                                    <option value="FinTech" {% if request.form.secteur_activite == 'FinTech' %}selected{% endif %}>FinTech (Finance/Assurance)</option>
+                                    <option value="AgriTech" {% if request.form.secteur_activite == 'AgriTech' %}selected{% endif %}>AgriTech / Agro-alimentaire</option>
+                                    <option value="EdTech" {% if request.form.secteur_activite == 'EdTech' %}selected{% endif %}>EdTech (Éducation)</option>
+                                    <option value="HealthTech" {% if request.form.secteur_activite == 'HealthTech' %}selected{% endif %}>HealthTech (Santé)</option>
+                                    <option value="E-commerce/Retail" {% if request.form.secteur_activite == 'E-commerce/Retail' %}selected{% endif %}>E-commerce / Retail</option>
+                                    <option value="Logistique/Transport" {% if request.form.secteur_activite == 'Logistique/Transport' %}selected{% endif %}>Logistique / Transport</option>
+                                    <option value="Énergie/GreenTech" {% if request.form.secteur_activite == 'Énergie/GreenTech' %}selected{% endif %}>Énergie / GreenTech</option>
+                                    <option value="Services Numériques B2B" {% if request.form.secteur_activite == 'Services Numériques B2B' %}selected{% endif %}>Services Numériques (B2B)</option>
+                                    <option value="Autre à préciser" {% if request.form.secteur_activite == 'Autre à préciser' %}selected{% endif %}>Autre à préciser</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="md:col-span-2 hidden" id="secteur_activite_autre_div">
+                            <label for="secteur_activite_autre" class="form-label">Précisez le Secteur d'Activité*</label>
+                            <input type="text" id="secteur_activite_autre" name="secteur_activite_autre" class="form-input" placeholder="Ex: Tourisme, Média, Art..." value="{{ request.form.secteur_activite_autre }}" {% if is_closed %}disabled{% endif %}>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label for="stade_projet" class="form-label">Stade du Projet*</label>
+                            <div class="select-wrapper">
+                                <select id="stade_projet" name="stade_projet" required class="form-input" {% if is_closed %}disabled{% endif %}>
+                                    <option value="" disabled {% if not request.form.stade_projet %}selected{% endif %}>Sélectionnez le stade actuel de votre projet...</option>
+                                    <option value="Ideation" {% if request.form.stade_projet == 'Ideation' %}selected{% endif %}>Idéation</option>
+                                    <option value="Prototype" {% if request.form.stade_projet == 'Prototype' %}selected{% endif %}>Prototype/POC</option>
+                                    <option value="Lancement" {% if request.form.stade_projet == 'Lancement' %}selected{% endif %}>Lancement/Commercialisation</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="md:col-span-2">
+                            <label for="description_projet" class="form-label">Description courte du Projet (Max 500 mots)*</label>
+                            <textarea id="description_projet" name="description_projet" rows="4" required class="form-input" placeholder="Décrivez votre idée/projet de manière concise." {% if is_closed %}disabled{% endif %}>{{ request.form.description_projet }}</textarea>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="place_numerique" class="form-label">Quelle est la place du **Numérique** dans votre solution ?*</label>
+                            <textarea id="place_numerique" name="place_numerique" rows="3" required class="form-input" placeholder="Comment la technologie est-elle intégrée ?" {% if is_closed %}disabled{% endif %}>{{ request.form.place_numerique }}</textarea>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="problemes_identifies" class="form-label">Quels problèmes majeurs identifiez-vous ?*</label>
+                            <textarea id="problemes_identifies" name="problemes_identifies" rows="3" required class="form-input" placeholder="Les 'pain points' de vos futurs utilisateurs/clients." {% if is_closed %}disabled{% endif %}>{{ request.form.problemes_identifies }}</textarea>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="solution_proposee" class="form-label">Votre Solution Proposée*</label>
+                            <textarea id="solution_proposee" name="solution_proposee" rows="3" required class="form-input" placeholder="Comment votre produit/service résout-il le problème ?" {% if is_closed %}disabled{% endif %}>{{ request.form.solution_proposee }}</textarea>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="proposition_valeur" class="form-label">Quelle est votre Proposition de Valeur Unique ?*</label>
+                            <textarea id="proposition_valeur" name="proposition_valeur" rows="3" required class="form-input" placeholder="Ce qui vous différencie de la concurrence." {% if is_closed %}disabled{% endif %}>{{ request.form.proposition_valeur }}</textarea>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="le_marche" class="form-label">Le marché (taille, cibles, concurrence)*</label>
+                            <textarea id="le_marche" name="le_marche" rows="3" required class="form-input" placeholder="Qui sont vos clients ? Quelle est la taille du marché ? Qui sont vos concurrents ?" {% if is_closed %}disabled{% endif %}>{{ request.form.le_marche }}</textarea>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="modele_economique" class="form-label">Modèle Économique (Comment gagnerez-vous de l'argent ?)*</label>
+                            <textarea id="modele_economique" name="modele_economique" rows="3" required class="form-input" placeholder="Tarification, abonnements, freemium, etc." {% if is_closed %}disabled{% endif %}>{{ request.form.modele_economique }}</textarea>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="besoin_financement" class="form-label">Besoins en Financement (montant, utilisation, statut actuel)*</label>
+                            <textarea id="besoin_financement" name="besoin_financement" rows="3" required class="form-input" placeholder="Montant nécessaire, à quoi servira l'argent, avez-vous déjà levé des fonds ?" {% if is_closed %}disabled{% endif %}>{{ request.form.besoin_financement }}</textarea>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="prochaines_etapes" class="form-label">Prochaines Étapes prévues dans les 6 mois*</label>
+                            <textarea id="prochaines_etapes" name="prochaines_etapes" rows="3" required class="form-input" placeholder="Vos objectifs et jalons à court terme." {% if is_closed %}disabled{% endif %}>{{ request.form.prochaines_etapes }}</textarea>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="equipe" class="form-label">L'Équipe (rôles, compétences clés des membres)*</label>
+                            <textarea id="equipe" name="equipe" rows="3" required class="form-input" placeholder="Décrivez les membres clés et leurs rôles." {% if is_closed %}disabled{% endif %}>{{ request.form.equipe }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 pt-4 border-t border-gray-200">
+                        <label class="inline-flex items-start cursor-pointer">
+                            <input type="checkbox" name="charte_force_n" value="on" class="form-checkbox mt-1 h-5 w-5 rounded border-gray-300 focus:ring-fn-orange" required {% if request.form.charte_force_n == 'on' %}checked{% endif %} {% if is_closed %}disabled{% endif %}>
+                            <span class="ml-3 text-sm text-gray-700 font-medium leading-relaxed">* J'ai lu et j'accepte les termes de la Charte Force-N.</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <fieldset class="p-5 sm:p-8 border-2 border-gray-200 rounded-xl bg-white transition duration-300 hover:border-fn-orange shadow-md">
+                    <legend class="px-3 text-2xl font-bold text-gray-800 bg-white ml-[-1rem] sm:ml-0">
+                        <span class="text-fn-orange mr-2">3.</span> Motivation et Capacité
+                    </legend>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                        <div class="md:col-span-2">
+                            <label for="motivation" class="form-label">Votre motivation pour intégrer le programme AIPEN FORCE-N*</label>
+                            <textarea id="motivation" name="motivation" rows="4" required class="form-input" placeholder="Expliquez pourquoi ce programme est essentiel pour votre projet." {% if is_closed %}disabled{% endif %}>{{ request.form.motivation }}</textarea>
+                        </div>
+                        <div class="md:col-span-2">
+                            <label for="attentes" class="form-label">Quelles sont vos attentes concrètes du programme ?*</label>
+                            <textarea id="attentes" name="attentes" rows="3" required class="form-input" placeholder="Mentorat, financement, réseau, etc. ?" {% if is_closed %}disabled{% endif %}>{{ request.form.attentes }}</textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6">
+                        <label class="form-label block mb-3">Êtes-vous disponible à temps plein pour le programme ?*</label>
+                        <div class="flex space-x-8">
+                            <label class="inline-flex items-center cursor-pointer">
+                                <input type="radio" name="disponibilite" value="on" required class="form-radio h-5 w-5 border-gray-300 focus:ring-fn-orange" {% if request.form.disponibilite == 'on' %}checked{% endif %} {% if is_closed %}disabled{% endif %}>
+                                <span class="ml-2 text-gray-700 font-medium">Oui</span>
+                            </label>
+                            <label class="inline-flex items-center cursor-pointer">
+                                <input type="radio" name="disponibilite" value="off" required class="form-radio h-5 w-5 border-gray-300 focus:ring-fn-orange" {% if request.form.disponibilite == 'off' %}checked{% endif %} {% if is_closed %}disabled{% endif %}>
+                                <span class="ml-2 text-gray-700 font-medium">Non</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    {# DISPONIBILITÉ GÉNÉRALE (Liste déroulante) #}
+                    <div class="mt-6">
+                        <label for="dispo_generale" class="form-label">Disponibilité générale*</label>
+                        <div class="select-wrapper">
+                            <select id="dispo_generale" name="dispo_generale" required class="form-input" {% if is_closed %}disabled{% endif %}>
+                                <option value="" disabled {% if not request.form.dispo_generale %}selected{% endif %}>Sélectionnez votre niveau de disponibilité...</option>
+                                <option value="Temps plein (5j/semaine)" {% if request.form.dispo_generale == 'Temps plein (5j/semaine)' %}selected{% endif %}>Temps plein (5j/semaine)</option>
+                                <option value="Temps partiel (2-3j/semaine)" {% if request.form.dispo_generale == 'Temps partiel (2-3j/semaine)' %}selected{% endif %}>Temps partiel (2-3j/semaine)</option>
+                                <option value="Occasionnelle (1j/semaine)" {% if request.form.dispo_generale == 'Occasionnelle (1j/semaine)' %}selected{% endif %}>Occasionnelle (1j/semaine ou moins)</option>
+                                <option value="À préciser" {% if request.form.dispo_generale == 'À préciser' %}selected{% endif %}>À préciser</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="hidden" id="dispo_generale_preciser_div">
+                        <label for="dispo_generale_preciser" class="form-label">Précisez votre Disponibilité*</label>
+                        <input type="text" id="dispo_generale_preciser" name="dispo_generale_preciser" class="form-input" placeholder="Ex: Soirs et weekends uniquement" value="{{ request.form.dispo_generale_preciser }}" {% if is_closed %}disabled{% endif %}>
+                    </div>
+
+                    <div class="mt-6">
+                        <label class="form-label block mb-3">Avez-vous une expérience entrepreneuriale passée ?*</label>
+                        <div class="flex space-x-8">
+                            <label class="inline-flex items-center cursor-pointer">
+                                <input type="radio" name="experience_entrepreuneriale" value="on" required class="form-radio h-5 w-5 border-gray-300 focus:ring-fn-orange" {% if request.form.experience_entrepreuneriale == 'on' %}checked{% endif %} {% if is_closed %}disabled{% endif %}>
+                                <span class="ml-2 text-gray-700 font-medium">Oui</span>
+                            </label>
+                            <label class="inline-flex items-center cursor-pointer">
+                                <input type="radio" name="experience_entrepreuneriale" value="off" required class="form-radio h-5 w-5 border-gray-300 focus:ring-fn-orange" {% if request.form.experience_entrepreuneriale == 'off' %}checked{% endif %} {% if is_closed %}disabled{% endif %}>
+                                <span class="ml-2 text-gray-700 font-medium">Non</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mt-6">
+                        <label for="competences_projet" class="form-label">Compétences et forces que vous apportez au projet*</label>
+                        <textarea id="competences_projet" name="competences_projet" rows="3" required class="form-input" placeholder="Vos atouts personnels et professionnels." {% if is_closed %}disabled{% endif %}>{{ request.form.competences_projet }}</textarea>
+                    </div>
+                </fieldset>
+
+                <fieldset class="p-5 sm:p-8 border-2 border-gray-200 rounded-xl bg-white transition duration-300 hover:border-fn-orange shadow-md">
+                    <legend class="px-3 text-2xl font-bold text-gray-800 bg-white ml-[-1rem] sm:ml-0">
+                        <span class="text-fn-orange mr-2">4.</span> Documents (PDF ou DOCX)
+                    </legend>
+                    
+                    <div class="space-y-6 mt-6">
+                        <div>
+                            <label for="cv_file" class="form-label">Votre Curriculum Vitae (CV)*</label>
+                            <input type="file" id="cv_file" name="cv_file" required accept=".pdf,.doc,.docx" class="form-file-input" {% if is_closed %}disabled{% endif %}>
+                            <p class="text-xs text-gray-500 mt-1">Fichiers acceptés : PDF, DOC, DOCX. <span class="text-fn-orange font-medium">Taille maximale : 5 Mo.</span></p>
+                        </div>
+
+                        <div>
+                            <label for="diplome_file" class="form-label">Copie de votre dernier Diplôme (Optionnel)</label>
+                            <input type="file" id="diplome_file" name="diplome_file" accept=".pdf,.doc,.docx" class="form-file-input" {% if is_closed %}disabled{% endif %}>
+                            <p class="text-xs text-gray-500 mt-1">Fichiers acceptés : PDF, DOC, DOCX. <span class="text-fn-orange font-medium">Taille maximale : 5 Mo.</span></p>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-8 pt-4 border-t border-gray-200">
+                        <label class="inline-flex items-start cursor-pointer">
+                            <input type="checkbox" name="certifie" value="on" class="form-checkbox mt-1 h-5 w-5 rounded border-gray-300 focus:ring-fn-orange" required {% if request.form.certifie == 'on' %}checked{% endif %} {% if is_closed %}disabled{% endif %}>
+                            <span class="ml-3 text-sm text-gray-700 font-medium leading-relaxed">* Je certifie l'exactitude des informations fournies.</span>
+                        </label>
+                    </div>
+                </fieldset>
+
+                <div class="pt-4">
+                    <button type="submit" 
+                            id="submit-button"
+                            class="w-full bg-fn-green hover:bg-fn-green/90 text-white font-extrabold py-4 px-4 rounded-xl transition duration-300 text-xl shadow-lg hover:shadow-xl transform hover:scale-[1.005] focus:outline-none focus:ring-4 focus:ring-fn-green/50 disabled:bg-gray-400 disabled:hover:shadow-lg disabled:transform-none"
+                            {% if is_closed %}disabled{% endif %}>
+                        {% if is_closed %}
+                            Candidatures Closes
+                        {% else %}
+                            Soumettre ma Candidature
+                        {% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div id="closed-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 flex items-center justify-center hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="bg-white rounded-xl shadow-2xl p-6 w-11/12 max-w-lg transform transition-all">
+            <div class="text-center">
+                <svg class="w-16 h-16 text-fn-red-closed mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2A9 9 0 111 12a9 9 0 0118 0z"></path></svg>
+                <h3 class="text-2xl font-extrabold text-fn-dark mb-3" id="modal-title">
+                    Candidatures Closes
+                </h3>
+                <p class="text-gray-700 mb-6">
+                    L'appel à projets **{{ appel.titre }}** est malheureusement terminé. Ce formulaire n'accepte plus de nouvelles soumissions depuis le **{{ appel.date_fin | strftime('%d/%m/%Y') }}**.
+                </p>
+                <button type="button" onclick="$('#closed-modal').addClass('hidden')" 
+                        class="w-full inline-flex justify-center rounded-lg border border-transparent shadow-sm px-4 py-2 bg-fn-orange text-base font-medium text-white hover:bg-fn-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-fn-orange sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm transition duration-150">
+                    Compris
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="h-16"></div>
+
+    <script>
+        const STORAGE_KEY = 'candidature_form_{{ appel.lien_candidature.split("/")[-1] }}';
+        
+        const form = $('#candidature-form');
+        const submitButton = $('#submit-button');
+        const emailInput = $('#email');
+        const eligibilityWarning = $('#eligibility-warning');
+        const dateNaissanceInput = $('#date_naissance');
+        const ageWarning = $('#age-warning');
+        
+        const MAX_AGE = 36;
+        
+        const ineligibleEmails = [
+            "abdou.sene@unchk.edu.sn", "marieme1.diop@unchk.edu.sn", "alpha.dia@unchk.edu.sn", 
+            "oumar.mbodj@unchk.edu.sn", "ousmane1.gaye@unchk.edu.sn", "maguette1.ndiaye@unchk.edu.sn", 
+            "ndeyemaimouna1.diop@unchk.edu.sn", "rokhaya1.diop@unchk.edu.sn", "almamy.konte@unchk.edu.sn", 
+            "diorfall.samb@unchk.edu.sn", "mouhamadibrahima.sy@unchk.edu.sn", "mameaminataa.casset@unchk.edu.sn", 
+            "sako.nokho@unchk.edu.sn", "moustapha1.mbodj@unchk.edu.sn", "khoudia.gueye@unchk.edu.sn", 
+            "aliounebadara.coly@unchk.edu.sn", "khadydiouma.ndiaye@unchk.edu.sn", "lena.thioub@unchk.edu.sn", 
+            "abdourahim.gueye@unchk.edu.sn", "pendaaicha.faye@unchk.edu.sn", "kadiatou.fall@unchk.edu.sn", 
+            "ndioba.sene@unchk.edu.sn", "oumar1.drame@unchk.edu.sn", "habib1.gaye@unchk.edu.sn", 
+            "ousmane.kama@unchk.edu.sn", "mamadou1.faye@unchk.edu.sn", "adjandeyeoury.gueye@unchk.edu.sn", 
+            "ndeyeseydatoumariama.gueye@unchk.edu.sn", "christian.thiam@unchk.edu.sn", "oumar.sall3@unchk.edu.sn", 
+            "babacar.top@unchk.edu.sn", "ousseynou1.mbaye@unchk.edu.sn", "dethie.sene@unchk.edu.sn", 
+            "ndeyeyacines.faye@unchk.edu.sn", "souleymanems.ba@unchk.edu.sn", "saydina.sylla@unchk.edu.sn", 
+            "papaseydou.wane@unchk.edu.sn", "baidy.thiongane@unchk.edu.sn", "malalba1986@gmail.com", 
+            "babamassire1.doucoure@unchk.edu.sn", "mamymintou.diakhate@unchk.edu.sn", "seynabou.seck4@unchk.edu.sn", 
+            "ibra.sylla@unchk.edu.sn", "assielouakassil.kreman@unchk.edu.sn", "awa.doucoure@unchk.edu.sn", 
+            "ibrahima.diop12@unchk.edu.sn", "abdoulaye1.diarra@unchk.edu.sn", "djiby.diop@unchk.edu.sn", 
+            "vieuxdemba.cissoko@unchk.edu.sn", "ndeyemama.diop1@unchk.edu.sn", "mariama.drame@unchk.edu.sn", 
+            "fadel.thior@unchk.edu.sn", "moustapha1.cisse@unchk.edu.sn", "moustapha.diongue@unchk.edu.sn",
+            "seydina.ndiaye@unchk.edu.sn", "semou1.diouf@unchk.edu.sn", "mouhamadou1.mballo@unchk.edu.sn", 
+            "adama2.ka@unchk.edu.sn", "khoudia.tall@unchk.edu.sn","magatte.sene@unchk.edu.sn",
+            "jeanmichelaymerique.zie@unchk.edu.sn",
+            "malicoumba.badiane@unchk.edu.sn",
+            "mamecoumbadiabel1.diallo@unchk.edu.sn", 
+            "mariem.diallo@unchk.edu.sn",
+            "mayoro.cisse@unchk.edu.sn",
+            "ndeyeaby.seck@unchk.edu.sn",
+            "birane.koundia@unchk.edu.sn" 
+        ].map(email => email.toLowerCase().trim());
+
+        let isEmailIneligible = false;
+        let isAgeIneligible = false;
+        
+        function updateSubmitButtonState() {
+            const isClosed = {{ 'true' if is_closed else 'false' }};
+            const shouldDisable = isEmailIneligible || isAgeIneligible || isClosed;
+            
+            submitButton.prop('disabled', shouldDisable);
+            
+            if (isClosed) {
+                submitButton.text('Candidatures Closes');
+            } else if (isEmailIneligible) {
+                submitButton.text('Non éligible (Compte FORCE-N)');
+            } else if (isAgeIneligible) {
+                submitButton.text('Non éligible (Âge)');
+            } else {
+                submitButton.text('Soumettre ma Candidature');
+            }
+        }
+        
+        function checkEmailEligibility() {
+            const email = emailInput.val().toLowerCase().trim();
+            
+            if (ineligibleEmails.includes(email)) {
+                eligibilityWarning.removeClass('hidden');
+                emailInput.addClass('border-fn-red-closed ring-fn-red-closed').get(0).setCustomValidity("Ce compte fait partie du programme FORCE-N et n'est pas éligible à la candidature.");
+                isEmailIneligible = true;
+            } else {
+                eligibilityWarning.addClass('hidden');
+                emailInput.removeClass('border-fn-red-closed ring-fn-red-closed').get(0).setCustomValidity('');
+                isEmailIneligible = false;
+            }
+            updateSubmitButtonState();
+        }
+
+        function checkAgeEligibility() {
+            const birthDateStr = dateNaissanceInput.val();
+            if (!birthDateStr) {
+                ageWarning.addClass('hidden');
+                dateNaissanceInput.get(0).setCustomValidity('');
+                isAgeIneligible = false;
+                updateSubmitButtonState();
+                return;
+            }
+
+            const birthDate = new Date(birthDateStr);
+            const today = new Date();
+            let age = today.getFullYear() - birthDate.getFullYear();
+            const m = today.getMonth() - birthDate.getMonth();
+            
+            if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+                age--;
+            }
+
+            if (age > MAX_AGE) {
+                ageWarning.removeClass('hidden').text(`Âge : ${age} ans. Non éligible (max ${MAX_AGE} ans).`);
+                dateNaissanceInput.get(0).setCustomValidity(`L'âge maximum requis est de ${MAX_AGE} ans. Votre âge est de ${age} ans.`);
+                isAgeIneligible = true;
+            } else {
+                ageWarning.addClass('hidden').text('');
+                dateNaissanceInput.get(0).setCustomValidity('');
+                isAgeIneligible = false;
+            }
+            updateSubmitButtonState();
+        }
+
+        function saveFormState() {
+            if ({{ 'true' if is_closed else 'false' }}) return;
+
+            const data = {};
+            form.find('input, textarea, select').each(function() {
+                const field = $(this);
+                const name = field.attr('name');
+                if (!name) return;
+
+                if (field.is(':checkbox, :radio')) {
+                    if (field.is(':checked')) {
+                        data[name] = field.val();
+                    }
+                } else {
+                    data[name] = field.val();
+                }
+            });
+
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) {
+                console.error("Erreur de sauvegarde locale:", e);
+            }
+        }
+
+        function loadFormState() {
+            if ({{ 'true' if is_closed else 'false' }}) return;
+
+            try {
+                const savedData = localStorage.getItem(STORAGE_KEY);
+                if (savedData) {
+                    const data = JSON.parse(savedData);
+                    let hasRestoredData = false;
+                    
+                    form.find('input, textarea, select').each(function() {
+                        const field = $(this);
+                        const name = field.attr('name');
+                        if (name && data[name] !== undefined) {
+                            if (field.is(':checkbox, :radio')) {
+                                if (field.val() === data[name]) {
+                                    field.prop('checked', true);
+                                    hasRestoredData = true;
+                                }
+                            } else {
+                                if (field.val() === '') { 
+                                    field.val(data[name]);
+                                    hasRestoredData = true;
+                                }
+                            }
+                        }
+                    });
+
+                    if (hasRestoredData) {
+                         $('#region').trigger('change');
+                         $('#niveau_etudes').trigger('change');
+                         $('#situation_pro').trigger('change');
+                         $('#secteur_activite').trigger('change');
+                         $('#dispo_generale').trigger('change');
+                         $('#date_naissance').trigger('change'); 
+                    }
+                }
+            } catch (e) {
+                console.error("Erreur de chargement local:", e);
+            }
+        }
+
+        function handleConditionalFields() {
+            $('#region').on('change', function() {
+                const val = $(this).val();
+                const paysInput = $('#pays_hors_senegal');
+                const paysDiv = $('#pays_hors_senegal_div');
+                
+                if (val === 'Hors Sénégal (Pays à préciser)') {
+                    paysDiv.removeClass('hidden');
+                    paysInput.prop('required', true);
+                } else {
+                    paysDiv.addClass('hidden');
+                    paysInput.prop('required', false).val('');
+                }
+            }).trigger('change');
+
+            $('#niveau_etudes').on('change', function() {
+                const val = $(this).val();
+                const autreInput = $('#niveau_etudes_autre');
+                const autreDiv = $('#niveau_etudes_autre_div');
+
+                if (val === 'Autre à préciser') {
+                    autreDiv.removeClass('hidden');
+                    autreInput.prop('required', true);
+                } else {
+                    autreDiv.addClass('hidden');
+                    autreInput.prop('required', false).val('');
+                }
+            }).trigger('change');
+
+            $('#situation_pro').on('change', function() {
+                const val = $(this).val();
+                const autreInput = $('#situation_pro_autre');
+                const autreDiv = $('#situation_pro_autre_div');
+
+                if (val === 'Autre à préciser') {
+                    autreDiv.removeClass('hidden');
+                    autreInput.prop('required', true);
+                } else {
+                    autreDiv.addClass('hidden');
+                    autreInput.prop('required', false).val('');
+                }
+            }).trigger('change');
+
+            $('#secteur_activite').on('change', function() {
+                const val = $(this).val();
+                const autreInput = $('#secteur_activite_autre');
+                const autreDiv = $('#secteur_activite_autre_div');
+
+                if (val === 'Autre à préciser') {
+                    autreDiv.removeClass('hidden');
+                    autreInput.prop('required', true);
+                } else {
+                    autreDiv.addClass('hidden');
+                    autreInput.prop('required', false).val('');
+                }
+            }).trigger('change');
+
+            $('#dispo_generale').on('change', function() {
+                const val = $(this).val();
+                const preciserInput = $('#dispo_generale_preciser');
+                const preciserDiv = $('#dispo_generale_preciser_div');
+
+                if (val === 'À préciser') {
+                    preciserDiv.removeClass('hidden');
+                    preciserInput.prop('required', true);
+                } else {
+                    preciserDiv.addClass('hidden');
+                    preciserInput.prop('required', false).val('');
+                }
+            }).trigger('change');
+        }
+        
+        $(document).ready(function() {
+            
+            handleConditionalFields();
+            
+            loadFormState();
+
+            checkAgeEligibility(); 
+            checkEmailEligibility();
+            
+            form.on('input change', function() {
+                saveFormState();
+            });
+            
+            emailInput.on('input', checkEmailEligibility);
+            dateNaissanceInput.on('change', checkAgeEligibility);
+
+            form.on('submit', function() {
+                if (!{{ 'true' if is_closed else 'false' }} && form.get(0).checkValidity() && !isEmailIneligible && !isAgeIneligible) {
+                    localStorage.removeItem(STORAGE_KEY);
+                }
+            });
+            
+            $('.form-closed-overlay').on('click', function() {
+                 $('#closed-modal').removeClass('hidden');
+            });
+        });
+    </script>
+</body>
+</html>

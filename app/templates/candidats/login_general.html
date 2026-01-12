@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIPEN FORCE-N | Connexion Candidat</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='css/lendenumerique.png') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+          theme: {
+            extend: {
+              colors: {
+                'fn-dark': '#1F2937',     
+                'fn-orange': '#D97706',  
+                'fn-green': '#10B981',   
+              }
+            }
+          }
+        }
+    </script>
+    
+    <style>
+        .custom-candidat-bg {
+            background-image: url("{{ url_for('static', filename='css/force-n--mob.jpg') }}");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            position: relative; 
+        }
+
+        /* Augmentation de l'opacité à 0.6 pour améliorer le contraste du formulaire */
+        .custom-candidat-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6); 
+            z-index: -1; 
+        }
+    </style>
+    
+</head>
+
+<body class="font-sans min-h-screen custom-candidat-bg flex items-center justify-center antialiased">
+
+<div class="max-w-md mx-auto py-12 px-4 sm:px-6 lg:px-8">
+    
+    <header class="text-center mb-10">
+        <img src="https://fode.force-n.sn/fode/assets/img/logo_force_n.png" 
+             alt="Logo FORCE-N" 
+             class="h-12 w-auto mx-auto mb-4">
+             
+        <h1 class="text-3xl font-extrabold text-fn-dark">
+            Connexion - Espace Candidat
+        </h1>
+        <p class="mt-2 text-lg text-gray-600">
+            Accédez à votre dossier pour consulter le statut de votre candidature et vos documents.
+        </p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="p-4 mb-4 text-sm rounded-lg 
+                            {% if category == 'success' %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %}" 
+                     role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="bg-white shadow-2xl rounded-xl p-8 border-t-8 border-fn-orange">
+        
+        <form method="POST" action="{{ url_for('main.candidat_login_standard') }}">
+            
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="space-y-6">
+                <div>
+                    <label for="email" class="block text-lg font-medium text-gray-700">
+                        Email
+                    </label>
+                    <input type="email" name="email" id="email" required 
+                           {# Modification : Ajout de la taille de texte et du focus orange #}
+                           class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-lg focus:ring-fn-orange focus:border-fn-orange"
+                           placeholder="Entrez votre adresse email">
+                    {# Modification : Augmentation du texte d'aide pour meilleure lisibilité #}
+                    <p class="text-sm text-gray-500 mt-1">Utilisez l'email associé à votre dossier.</p>
+                </div>
+
+                <div>
+                    <label for="password" class="block text-lg font-medium text-gray-700">
+                        Mot de Passe
+                    </label>
+                    <input type="password" name="password" id="password" required
+                           {# Modification : Ajout de la taille de texte et du focus orange #}
+                           class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2 text-lg focus:ring-fn-orange focus:border-fn-orange"
+                           placeholder="Votre mot de passe">
+                </div>
+            </div>
+
+            <div class="mt-8">
+                <button type="submit" 
+                        {# Modification : Utilisation de la couleur primaire Orange pour le bouton d'action #}
+                        class="w-full inline-flex justify-center rounded-md border border-transparent bg-fn-orange px-4 py-2 text-base font-medium text-white shadow-sm hover:bg-fn-orange/90 transition duration-150">
+                    Accéder à mon Espace Candidat
+                </button>
+            </div>
+            
+            <p class="mt-4 text-center text-sm">
+                <a href="{{ url_for('main.candidat_reset_request') }}" class="text-fn-orange hover:text-fn-dark">
+                    Mot de passe oublié ?
+                </a>
+            </p>
+
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

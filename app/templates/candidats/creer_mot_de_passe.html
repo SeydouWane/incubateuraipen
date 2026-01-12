@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Création de Mot de Passe</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+          theme: {
+            extend: {
+              colors: {
+                'fn-dark': '#1F2937',     
+                'fn-orange': '#D97706',  
+                'fn-green': '#10B981',   
+              }
+            }
+          }
+        }
+    </script>
+    
+</head>
+<body class="font-sans min-h-screen flex items-center justify-center bg-gray-50 text-fn-dark antialiased">
+
+<div class="max-w-md w-full py-12 px-4 sm:px-6 lg:px-8">
+    
+    <header class="text-center mb-10">
+        
+        {# AJOUT DU LOGO FORCE-N ICI #}
+        <img src="https://fode.force-n.sn/fode/assets/img/logo_force_n.png" 
+             alt="Logo FORCE-N" 
+             class="h-12 w-auto mx-auto mb-4">
+
+        <h1 class="text-3xl font-extrabold text-fn-dark">
+            Finalisation du Compte
+        </h1>
+        <p class="mt-2 text-lg text-gray-600">
+            Bienvenue, <span class="text-fn-orange font-semibold">{{ candidat.prenom }}</span> ! Pour sécuriser votre espace, veuillez choisir un mot de passe.
+        </p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="mb-6">
+                {% for category, message in messages %}
+                    {% set color_class = 'bg-fn-orange/10 text-fn-orange border-fn-orange' %}
+                    
+                    {% if category == 'success' %}
+                        {% set color_class = 'bg-fn-green/10 text-fn-green border-fn-green' %}
+                    {% elif category == 'error' %}
+                        {% set color_class = 'bg-red-100 text-red-700 border-red-400' %}
+                    {% endif %}
+                    
+                    <div class="p-4 border-l-4 rounded-r-lg mb-2 flex justify-between items-center shadow-sm {{ color_class }}" role="alert">
+                        <p class="font-medium">{{ message }}</p>
+                        <button type="button" class="text-xl leading-none font-semibold opacity-70 hover:opacity-100" onclick="this.parentElement.style.display='none';" aria-label="Close">
+                            &times;
+                        </button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div class="bg-white shadow-2xl rounded-xl p-8 border-t-8 border-fn-orange">
+        
+        <form method="POST" action="{{ url_for('main.creer_mot_de_passe', token=token) }}">
+            
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <div class="space-y-6">
+                <div>
+                    <label for="password" class="block text-lg font-medium text-gray-700">
+                        Nouveau Mot de Passe <span class="text-red-500">*</span>
+                    </label>
+                    <input type="password" name="password" id="password" required minlength="8"
+                           class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
+                           placeholder="Minimum 8 caractères">
+                </div>
+                
+                <div>
+                    <label for="confirm_password" class="block text-lg font-medium text-gray-700">
+                        Confirmer le Mot de Passe <span class="text-red-500">*</span>
+                    </label>
+                    <input type="password" name="confirm_password" id="confirm_password" required minlength="8"
+                           class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2"
+                           placeholder="Confirmez le mot de passe">
+                </div>
+            </div>
+
+            <div class="mt-8">
+                <button type="submit" 
+                        class="w-full inline-flex justify-center rounded-md border border-transparent bg-fn-green px-4 py-2 text-base font-medium text-white shadow-sm hover:bg-fn-green/90 transition duration-150">
+                    Créer mon compte et Continuer
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

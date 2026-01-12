@@ -1,0 +1,50 @@
+Flask
+Flask-SQLAlchemy
+psycopg2-binary
+requests
+python-dotenv
+Flask
+Flask-SQLAlchemy
+Flask-Migrate
+Flask-Login
+Flask-Mail
+Flask-WTF
+Flask-CORS 
+Werkzeug 
+
+python-dotenv 
+itsdangerous 
+uuid 
+
+groq
+
+psycopg2-binary 
+
+requests #
+
+# --- Framework Core & Extensions ---
+Flask==3.0.0
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.5
+Flask-Login==0.6.3
+Flask-Mail==0.9.1
+Flask-WTF==1.2.1
+Flask-CORS==4.0.0
+
+# --- Base de Données (PostgreSQL) ---
+psycopg2-binary==2.9.9
+SQLAlchemy==2.0.23
+
+# --- Intelligence Artificielle ---
+groq==0.4.2
+requests==2.31.0
+
+# --- Sécurité & Utilitaires ---
+python-dotenv==1.0.0
+Werkzeug==3.0.1
+itsdangerous==2.1.2
+email-validator==2.1.0.post1
+bcrypt==4.1.2
+
+# --- Serveur de Production (Recommandé) ---
+gunicorn==21.2.0

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Soumission des documents{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto my-12 p-8 bg-white rounded-xl shadow-2xl border border-fn-orange/30">
+    <h1 class="text-3xl font-extrabold text-fn-dark mb-4">
+        Documents Légaux | {{ candidature.candidat.prenom }}
+    </h1>
+    <p class="text-gray-600 mb-6 border-b pb-4">
+        Félicitations pour votre présélection. Veuillez soumettre les documents requis pour finaliser votre dossier.
+    </p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="space-y-3 mb-6">
+                {% for category, message in messages %}
+                    <div class="p-4 rounded-lg text-sm font-medium 
+                        {% if category == 'success' %} bg-fn-green/10 text-fn-green border border-fn-green
+                        {% elif category == 'error' %} bg-red-100 text-red-700 border border-red-500
+                        {% else %} bg-yellow-100 text-yellow-700 border border-yellow-500
+                        {% endif %}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <form method="POST" enctype="multipart/form-data" class="space-y-6">
+        
+        <div class="p-4 border border-gray-200 rounded-lg">
+            <label for="charte_signee" class="block text-sm font-bold text-fn-dark mb-2">1. Charte FORCE-N Signée* (PDF)</label>
+            <input type="file" id="charte_signee" name="charte_signee" required accept=".pdf" class="form-file-input">
+            {% if candidature.fichier_charte_signee %}
+                <p class="text-xs text-fn-green mt-1">Fichier soumis: {{ candidature.fichier_charte_signee | truncate(40) }}.</p>
+            {% endif %}
+        </div>
+
+        <div class="p-4 border border-gray-200 rounded-lg">
+            <label for="cni_file" class="block text-sm font-bold text-fn-dark mb-2">2. Copie de Carte d'Identité Nationale (CNI)* (PDF)</label>
+            <input type="file" id="cni_file" name="cni_file" required accept=".pdf" class="form-file-input">
+            {% if candidature.fichier_cni %}
+                <p class="text-xs text-fn-green mt-1">Fichier soumis: {{ candidature.fichier_cni | truncate(40) }}.</p>
+            {% endif %}
+        </div>
+
+        <div class="p-4 border border-gray-200 rounded-lg">
+            <label for="domicile_file" class="block text-sm font-bold text-fn-dark mb-2">3. Justificatif de Domicile* (PDF)</label>
+            <input type="file" id="domicile_file" name="domicile_file" required accept=".pdf" class="form-file-input">
+            {% if candidature.fichier_domicile %}
+                <p class="text-xs text-fn-green mt-1">Fichier soumis: {{ candidature.fichier_domicile | truncate(40) }}.</p>
+            {% endif %}
+        </div>
+
+        <button type="submit" 
+                class="w-full inline-flex items-center justify-center rounded-md bg-fn-orange px-4 py-2 text-base font-semibold text-white shadow-md hover:bg-fn-orange/90 transition duration-150">
+            Soumettre les Documents
+        </button>
+    </form>
+</div>
+{% endblock %}
